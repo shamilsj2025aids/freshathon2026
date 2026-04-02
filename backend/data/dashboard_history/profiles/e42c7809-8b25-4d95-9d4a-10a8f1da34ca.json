@@ -1,0 +1,36 @@
+{
+  "plan_tier": "starter",
+  "stripe_customer_id": null,
+  "subscription_status": "inactive",
+  "ai_memory": {
+    "focus_counts": {
+      "general": 3,
+      "positioning": 1
+    },
+    "preferred_topics": [
+      "general",
+      "positioning"
+    ],
+    "remembered_notes": [],
+    "recent_products": [
+      {
+        "run_id": "7e3c0112-9bf3-4a2e-8243-e88a5509d604",
+        "product_name": "Macbook air m6 chip",
+        "recorded_at": "2026-04-02T06:36:08.527450+00:00"
+      },
+      {
+        "run_id": "2082ed97-97c2-4671-b09c-e6d6a7ab5d6a",
+        "product_name": "Macbook air m6 chip",
+        "recorded_at": "2026-04-01T10:06:31.592286+00:00"
+      }
+    ],
+    "updated_at": "2026-04-02T06:36:08.527735+00:00"
+  },
+  "id": "e42c7809-8b25-4d95-9d4a-10a8f1da34ca",
+  "email": "kvprvrn@gmail.com",
+  "full_name": "VJ",
+  "avatar_url": null,
+  "role": "freelancer",
+  "created_at": "2026-03-24T13:34:07.54+00:00",
+  "updated_at": "2026-03-24T15:21:07.470238+00:00"
+}

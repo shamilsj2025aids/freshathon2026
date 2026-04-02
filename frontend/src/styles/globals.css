@@ -1,0 +1,318 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  background: #07090d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(125, 211, 252, 0.12), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(248, 211, 122, 0.12), transparent 24%),
+    linear-gradient(145deg, #07090d 0%, #0c1018 45%, #05070b 100%);
+  color: #f8fafc;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 5rem 5rem;
+  mask-image: radial-gradient(circle at center, black, transparent 80%);
+  pointer-events: none;
+  z-index: -3;
+}
+
+.bg-orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: -2;
+}
+
+.bg-orb-a {
+  top: 4rem;
+  left: -6rem;
+  width: 18rem;
+  height: 18rem;
+  background: rgba(125, 211, 252, 0.28);
+}
+
+.bg-orb-b {
+  bottom: 2rem;
+  right: -5rem;
+  width: 20rem;
+  height: 20rem;
+  background: rgba(248, 211, 122, 0.18);
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.65);
+}
+
+.lux-panel {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+    rgba(8, 11, 17, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 70px rgba(2, 6, 23, 0.45);
+  backdrop-filter: blur(28px);
+}
+
+.primary-button,
+.secondary-button,
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-radius: 9999px;
+  padding: 0.85rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.primary-button {
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  background: linear-gradient(135deg, rgba(125, 211, 252, 0.92), rgba(248, 211, 122, 0.82));
+  color: #020617;
+  box-shadow: 0 16px 40px rgba(125, 211, 252, 0.18);
+}
+
+.secondary-button,
+.nav-pill {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+}
+
+.nav-pill-active {
+  border-color: rgba(125, 211, 252, 0.32);
+  background: rgba(125, 211, 252, 0.14);
+  color: #f8fafc;
+}
+
+.primary-button:hover,
+.secondary-button:hover,
+.nav-pill:hover {
+  transform: translateY(-1px);
+}
+
+.field-shell {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border-radius: 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.15rem 1rem;
+}
+
+.field-icon {
+  width: 1rem;
+  height: 1rem;
+  color: rgba(226, 232, 240, 0.6);
+  flex-shrink: 0;
+}
+
+.field-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  outline: none;
+  padding: 1rem 0;
+}
+
+.field-input::placeholder {
+  color: #64748b;
+}
+
+.standalone-field {
+  border-radius: 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 1rem 1.1rem;
+}
+
+.separator-line {
+  position: relative;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.separator-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.separator-line span {
+  position: relative;
+  display: inline-block;
+  background: rgba(11, 15, 24, 0.92);
+  padding: 0 0.8rem;
+}
+
+.role-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border-radius: 1.35rem;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  background: linear-gradient(135deg, rgba(125, 211, 252, 0.1), rgba(255, 255, 255, 0.04));
+  padding: 0.95rem 1rem;
+}
+
+.role-status-banner p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.role-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(248, 211, 122, 0.28);
+  background: rgba(248, 211, 122, 0.14);
+  padding: 0.55rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #fef3c7;
+}
+
+.vault-core {
+  perspective: 1200px;
+}
+
+.vault-core-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10rem;
+  height: 10rem;
+  border-radius: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    radial-gradient(circle at top left, rgba(125, 211, 252, 0.24), transparent 55%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 32px 80px rgba(125, 211, 252, 0.16);
+  transform-style: preserve-3d;
+}
+
+.feature-card {
+  padding: 1.35rem;
+  border-radius: 1.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.feature-card h3 {
+  margin-top: 1rem;
+  font-size: 1rem;
+  color: #f8fafc;
+}
+
+.feature-card p {
+  margin-top: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: #94a3b8;
+}
+
+.feature-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  color: #e0f2fe;
+}
+
+.stat-card {
+  min-width: 10rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.6);
+}
+
+.stat-value {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 1.45rem;
+  color: #f8fafc;
+}
+
+@media (max-width: 640px) {
+  .primary-button,
+  .secondary-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .role-status-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

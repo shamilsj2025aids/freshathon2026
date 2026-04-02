@@ -1,0 +1,71 @@
+{
+  "rows": 28600,
+  "buy_rate": 0.7289,
+  "feature_version": 6,
+  "features": [
+    "price",
+    "discount",
+    "customer_type",
+    "product_category",
+    "price_to_budget_ratio",
+    "price_to_reference_ratio",
+    "high_ticket_flag",
+    "review_score",
+    "brand_trust_score",
+    "shipping_days",
+    "shipping_cost_ratio",
+    "social_proof",
+    "scarcity_index",
+    "seasonal_multiplier",
+    "consideration_friction",
+    "purchase_count",
+    "satisfaction",
+    "deal_hunger",
+    "price_sensitivity"
+  ],
+  "data_sources": [
+    "synthetic"
+  ],
+  "scenarios": [
+    {
+      "scenario": "launch_hype",
+      "rows": 4200,
+      "buy_rate": 0.7
+    },
+    {
+      "scenario": "flash_sale",
+      "rows": 4200,
+      "buy_rate": 0.8055
+    },
+    {
+      "scenario": "premium_drop",
+      "rows": 3200,
+      "buy_rate": 0.6922
+    },
+    {
+      "scenario": "scarcity_event",
+      "rows": 3200,
+      "buy_rate": 0.71
+    },
+    {
+      "scenario": "social_proof_spike",
+      "rows": 4200,
+      "buy_rate": 0.7679
+    },
+    {
+      "scenario": "utility_baseline",
+      "rows": 3200,
+      "buy_rate": 0.7078
+    },
+    {
+      "scenario": "competitor_pressure",
+      "rows": 3200,
+      "buy_rate": 0.6853
+    },
+    {
+      "scenario": "late_adopter_recovery",
+      "rows": 3200,
+      "buy_rate": 0.7356
+    }
+  ]
+}

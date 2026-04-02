@@ -1,0 +1,9 @@
+product_category,price_band,platform,niche,source,success_score,visibility_lift,conversion_lift,roas,campaign_count,updated_at
+cama_mesa_banho,core,instagram,Minimalist home refresh and soft furnishings,historical_import,0.76,0.132,0.044,2.8,6,2026-03-15T00:00:00+00:00
+cama_mesa_banho,core,instagram,Family shopping and parenting routines,historical_import,0.71,0.118,0.039,2.5,5,2026-03-15T00:00:00+00:00
+cama_mesa_banho,core,instagram,Kitchen tools and utility commerce,historical_import,0.73,0.124,0.041,2.7,5,2026-03-15T00:00:00+00:00
+informatica_acessorios,premium,youtube,Consumer tech and gadget review content,historical_import,0.79,0.146,0.051,3.2,7,2026-03-16T00:00:00+00:00
+informatica_acessorios,premium,instagram,Everyday gadgets and creator utility,historical_import,0.68,0.104,0.035,2.3,4,2026-03-16T00:00:00+00:00
+beleza_saude,core,instagram,Hydration and wellness lifestyle,historical_import,0.74,0.137,0.046,2.9,6,2026-03-17T00:00:00+00:00
+utilidades_domesticas,core,instagram,Kitchen tools and utility commerce,historical_import,0.78,0.141,0.049,3.0,8,2026-03-18T00:00:00+00:00
+utilidades_domesticas,core,youtube,Kitchen utility and cookware explainers,historical_import,0.72,0.121,0.042,2.6,6,2026-03-18T00:00:00+00:00

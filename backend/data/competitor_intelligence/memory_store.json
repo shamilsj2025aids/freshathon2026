@@ -1,0 +1,150 @@
+{
+  "patterns": {
+    "audience_mismatch": {
+      "count": 64,
+      "mistake": "Velaro Core Product Value is chasing the wrong audience for the current market pocket.",
+      "last_seen_at": "2026-04-02T22:36:19.934471+00:00",
+      "last_success_probability_delta": 0.04568783126682258
+    },
+    "weak_positioning": {
+      "count": 14,
+      "mistake": "Lenovo Chromebook C330 2-in-1 Convertible Laptop, 11.6-Inch HD (1366 x 768) IPS Display, MediaTek MT8173C Processor, 4GB LPDDR3, 64 GB eMMC, Chrome OS, 81HY0000US, Blizzard White is visible, but its positioning is too weak to convert confidence into sales.",
+      "last_seen_at": "2026-04-02T11:57:25.673196+00:00",
+      "last_success_probability_delta": 0.02574676208333333
+    },
+    "pricing_misalignment": {
+      "count": 143,
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "last_seen_at": "2026-04-02T17:31:06.695760+00:00",
+      "last_success_probability_delta": 0.08
+    },
+    "low_engagement_pattern": {
+      "count": 2,
+      "mistake": "Samsung Galaxy Book Core has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
+      "last_seen_at": "2026-04-02T11:57:25.673196+00:00",
+      "last_success_probability_delta": 0.021319237821521494
+    }
+  },
+  "recent_mistakes": [
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:22:39.794238+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:22:44.186795+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:22:48.591496+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:22:53.565779+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:22:58.107484+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:23:02.821059+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:24:41.956050+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:24:46.387880+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:24:50.916207+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:24:55.904765+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:00.462940+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:05.196699+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Maybelline Glow Kit Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:09.113062+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Maybelline Glow Kit Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:12.785744+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Maybelline Glow Kit Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:16.806153+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Dettol Care Toothpaste Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:21.172223+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Dettol Care Toothpaste Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:25.474464+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Dettol Care Toothpaste Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T16:25:29.788128+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Google Pixel Core is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-02T17:31:06.695760+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Velaro Core Product Value is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-02T21:37:27.155483+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Velaro Core Product Value is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-02T21:38:33.770608+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Velaro Core Product Value is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-02T21:38:59.530530+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Velaro Core Product Value is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-02T22:36:05.149704+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Velaro Core Product Value is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-02T22:36:19.934471+00:00"
+    }
+  ]
+}

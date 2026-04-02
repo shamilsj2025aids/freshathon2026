@@ -1,0 +1,11 @@
+influencer_id,handle,platform,currency,base_cost_per_post,post_cost,reel_cost,video_cost,story_cost,integration_cost,pricing_confidence,rate_source
+creator-home-01,@studionivahome,Instagram,INR,70000,68000,74000,,,0.9,agency_rate_card_q1
+creator-kitchen-01,@kiankitchenlab,YouTube,INR,92000,,,112000,,118000,0.88,agency_rate_card_q1
+creator-wellness-01,@wellnessloopbytara,Instagram,INR,62000,59000,65000,,,0.86,agency_rate_card_q1
+creator-food-01,@chefsiyafasttable,Instagram,INR,84000,79000,86000,,,0.89,agency_rate_card_q1
+creator-tech-01,@arintechframe,YouTube,INR,118000,,,139000,,145000,0.91,agency_rate_card_q1
+insta-home-01,@rheaminimalhome,Instagram,INR,60000,57000,62000,,,0.84,instagram_import_sheet
+insta-kitchen-01,@ayeshasmartkitchen,Instagram,INR,76000,73000,79000,,,0.87,instagram_import_sheet
+insta-wellness-01,@novahydrateclub,Instagram,INR,56000,54000,59000,,,0.83,instagram_import_sheet
+insta-parenting-01,@familycartindia,Instagram,INR,58000,55000,61000,,,0.82,instagram_import_sheet
+insta-tech-01,@techshelfbyviraj,Instagram,INR,92000,88000,96000,,,0.86,instagram_import_sheet

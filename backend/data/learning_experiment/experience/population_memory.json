@@ -1,0 +1,20 @@
+{
+  "budget": {
+    "price:b3|discount:b1|hype:b1": -6.0,
+    "price:b3|discount:b2|hype:b2": -0.2
+  },
+  "premium": {
+    "price:b3|discount:b1|hype:b1": 8.0,
+    "price:b3|discount:b2|hype:b2": 0.42,
+    "price:b3|discount:b1|hype:b2": -0.12,
+    "price:b3|discount:b2|hype:b1": 0.18
+  },
+  "impulsive": {
+    "price:b3|discount:b1|hype:b1": 8.0,
+    "price:b3|discount:b2|hype:b2": -3.66,
+    "price:b3|discount:b1|hype:b2": -2.1,
+    "price:b3|discount:b2|hype:b1": -1.8,
+    "price:b3|discount:b1|hype:b0": -2.96,
+    "price:b3|discount:b0|hype:b1": -0.12
+  }
+}
