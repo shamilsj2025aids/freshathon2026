@@ -84,11 +84,15 @@ def _expand_catalog_to_target(catalog: pd.DataFrame, target_size: int = 500) -> 
         clone["organic_discovery_score"] = float(np.clip(float(base_row["organic_discovery_score"]) + popularity_shift, 0.12, 0.99))
         clone["popularity_score"] = float(np.clip(float(base_row["popularity_score"]) + popularity_shift, 0.05, 0.99))
         clone["product_id"] = f"{base_row['product_id']}:alt-{clone_id}"
-        clone["product_name"] = f"{base_row['product_name']} Alt {clone_id}"
+        clone["product_name"] = str(base_row["product_name"])
+        clone["synthetic_variant"] = True
         clones.append(clone)
 
     if not clones:
         return ranked
+    ranked = ranked.copy()
+    if "synthetic_variant" not in ranked.columns:
+        ranked["synthetic_variant"] = False
     return pd.concat([ranked, pd.DataFrame(clones)], ignore_index=True)
 
 
@@ -117,8 +121,11 @@ def _default_reference_price(semantic_category: str) -> float:
         "fashion_accessories": 88.0,
         "beauty_personal_care": 26.0,
         "baby_parenting": 85.0,
+        "baby_kids": 85.0,
         "sports_fitness": 75.0,
+        "sports_outdoor": 75.0,
         "office_setup": 145.0,
+        "office_school": 42.0,
         "essentials_daily": 22.0,
         "general": 120.0,
     }
@@ -178,6 +185,24 @@ def _affinity_profile_for_category(semantic_category: str, variant_tier: str) ->
         if variant_tier == "premium":
             return 0.24, 0.44, 0.32
         return 0.42, 0.2, 0.38
+    if family == "sports":
+        if variant_tier == "premium":
+            return 0.26, 0.46, 0.28
+        if variant_tier == "value":
+            return 0.52, 0.12, 0.36
+        return 0.38, 0.22, 0.4
+    if family == "office":
+        if variant_tier == "premium":
+            return 0.28, 0.46, 0.26
+        if variant_tier == "value":
+            return 0.6, 0.12, 0.28
+        return 0.5, 0.16, 0.34
+    if family == "baby":
+        if variant_tier == "premium":
+            return 0.24, 0.48, 0.28
+        if variant_tier == "value":
+            return 0.52, 0.14, 0.34
+        return 0.44, 0.22, 0.34
     return (0.36, 0.28, 0.36)
 
 
@@ -862,6 +887,7 @@ def build_recommendation_knowledge(
     amazon_m2_products: pd.DataFrame | None = None,
     coveo_search: pd.DataFrame | None = None,
     coveo_sku_content: pd.DataFrame | None = None,
+    category_expansion_catalog: pd.DataFrame | None = None,
 ) -> RecommendationKnowledge:
     catalog_frames: list[pd.DataFrame] = []
 
@@ -886,6 +912,9 @@ def build_recommendation_knowledge(
     if not amazon_m2_catalog.empty:
         catalog_frames.append(amazon_m2_catalog)
 
+    if category_expansion_catalog is not None and not category_expansion_catalog.empty:
+        catalog_frames.append(category_expansion_catalog.copy())
+
     if not catalog_frames:
         return RecommendationKnowledge(enabled=False)
 
@@ -899,6 +928,10 @@ def build_recommendation_knowledge(
         catalog["catalog_identity_locked"] = False
     else:
         catalog["catalog_identity_locked"] = catalog["catalog_identity_locked"].fillna(False).astype(bool)
+    if "synthetic_variant" not in catalog.columns:
+        catalog["synthetic_variant"] = False
+    else:
+        catalog["synthetic_variant"] = catalog["synthetic_variant"].fillna(False).astype(bool)
 
     catalog["source_dataset"] = catalog["source_dataset"].fillna("unknown").astype(str)
     catalog["brand_name"] = catalog.get("brand_name", "").fillna("").astype(str).apply(_clean_brand_name)

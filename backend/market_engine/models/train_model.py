@@ -42,6 +42,7 @@ from market_engine.models.base_features import (
     enrich_feedback_frame,
 )
 from market_engine.models.behavior_layer import BehaviorIntelligenceLayer, train_behavior_intelligence_layer
+from market_engine.recommendation.category_expansion import load_category_expansion_catalog
 from market_engine.recommendation.knowledge import RecommendationKnowledge, build_recommendation_knowledge
 
 TARGET_COLUMN = "buy"
@@ -50,6 +51,7 @@ METRICS_FILENAME = "metrics.json"
 SYNTHETIC_BASE_SAMPLE_WEIGHT = 0.85
 REAL_BASE_SAMPLE_WEIGHT = 1.2
 SUPERVISED_REAL_SAMPLE_WEIGHT = 1.35
+CATEGORY_EXPANSION_SAMPLE_WEIGHT = 0.92
 MAX_REAL_BASE_ROWS = 42000
 TARGET_REAL_BASE_BUY_RATE = 0.34
 MIN_HOLDOUT_TRAIN_ROWS = 4000
@@ -349,6 +351,8 @@ def _prepare_real_base_rows(real_behavior_frame: pd.DataFrame, seed: int) -> pd.
                 sample_weight *= 1.38
             elif negative_source in {"session_exposure", "clicked_not_bought"}:
                 sample_weight *= 1.24
+        if str(row.get("data_source") or row.get("dataset_source") or "") == "category_expansion":
+            sample_weight *= 0.42 if label == 1 else 0.58
         feature_rows.append(
             {
                 **feature_row,
@@ -365,6 +369,155 @@ def _prepare_real_base_rows(real_behavior_frame: pd.DataFrame, seed: int) -> pd.
     real_rows = pd.DataFrame(feature_rows)
     real_rows = _rebalance_buy_rate(real_rows, target_buy_rate=TARGET_REAL_BASE_BUY_RATE, seed=seed)
     return real_rows
+
+
+def _augment_behavior_with_category_expansion(
+    behavior_frame: pd.DataFrame,
+    category_expansion_catalog: pd.DataFrame,
+    *,
+    seed: int,
+) -> tuple[pd.DataFrame, int]:
+    if category_expansion_catalog.empty:
+        return behavior_frame, 0
+
+    rng = np.random.default_rng(seed)
+    working = category_expansion_catalog.copy()
+    working = working.loc[
+        working["semantic_category"].astype(str).isin(["sports_outdoor", "office_school", "baby_kids"])
+    ].copy()
+    if working.empty:
+        return behavior_frame, 0
+
+    base_date = pd.Timestamp("2024-06-01")
+    customer_type_pools = {
+        "sports_outdoor": ("deal_hunter", "trend_chaser", "aspirational_buyer", "careful_planner"),
+        "office_school": ("careful_planner", "essentials_guardian", "deal_hunter", "aspirational_buyer"),
+        "baby_kids": ("careful_planner", "brand_loyalist", "essentials_guardian", "quality_seeker"),
+    }
+    category_l1_map = {
+        "sports_outdoor": "sports",
+        "office_school": "office",
+        "baby_kids": "baby",
+    }
+
+    rows: list[dict[str, Any]] = []
+    picked = (
+        working.sort_values(
+            ["organic_discovery_score", "quality_score", "popularity_score"],
+            ascending=False,
+        )
+        .groupby("semantic_category", as_index=False, group_keys=False)
+        .head(20)
+        .reset_index(drop=True)
+    )
+
+    for index, row in picked.iterrows():
+        semantic_category = str(row.get("semantic_category") or "general")
+        customer_types = customer_type_pools.get(
+            semantic_category,
+            ("careful_planner", "deal_hunter", "trend_chaser", "quality_seeker"),
+        )
+        base_price = float(row.get("base_price") or row.get("price_anchor") or 25.0)
+        base_discount = float(row.get("base_discount") or 0.0)
+        price_anchor = float(row.get("price_anchor") or base_price)
+        popularity = float(row.get("popularity_score") or 0.5)
+        quality = float(row.get("quality_score") or 0.6)
+        review_score = float(row.get("review_score") or 0.6)
+        trust_score = float(row.get("brand_trust_score") or 0.6)
+        product_name = str(row.get("product_name") or row.get("product_group") or semantic_category)
+        raw_category = str(row.get("category") or row.get("category_label") or semantic_category)
+
+        templates = [
+            {
+                "customer_type": customer_types[0],
+                "buy": 1,
+                "budget_multiplier": 1.72,
+                "discount_bonus": 4.0,
+                "frequency": 0.18,
+                "recency_days": 11.0,
+                "negative_source": None,
+            },
+            {
+                "customer_type": customer_types[1],
+                "buy": 0,
+                "budget_multiplier": 1.08,
+                "discount_bonus": 0.0,
+                "frequency": 0.1,
+                "recency_days": 19.0,
+                "negative_source": "clicked_not_bought",
+            },
+            {
+                "customer_type": customer_types[2],
+                "buy": 0,
+                "budget_multiplier": 0.84,
+                "discount_bonus": 0.0,
+                "frequency": 0.08,
+                "recency_days": 26.0,
+                "negative_source": "session_exposure",
+            },
+            {
+                "customer_type": customer_types[3],
+                "buy": 0,
+                "budget_multiplier": 0.96,
+                "discount_bonus": 0.0,
+                "frequency": 0.09,
+                "recency_days": 21.0,
+                "negative_source": "abandoned_cart",
+            },
+        ]
+
+        for template_index, template in enumerate(templates):
+            quantity = 1.0
+            budget = max(18.0, base_price * float(template["budget_multiplier"]) + rng.normal(0.0, base_price * 0.08))
+            discount = float(np.clip(base_discount + float(template["discount_bonus"]) + rng.normal(0.0, 1.6), 0.0, 20.0))
+            effective_price = base_price * (1 - discount / 100)
+            price_gap = (effective_price - price_anchor) / max(price_anchor, 1.0)
+            price_sensitivity = float(
+                np.clip(
+                    0.34
+                    + max(0.0, 0.7 - trust_score) * 0.16
+                    + max(0.0, 0.68 - review_score) * 0.1
+                    + (0.18 if semantic_category == "office_school" else 0.12 if semantic_category == "sports_outdoor" else 0.08),
+                    0.18,
+                    0.92,
+                )
+            )
+            rows.append(
+                {
+                    "customer_key": f"cx-{semantic_category}-{index}-{template_index}",
+                    "price": round(base_price, 2),
+                    "discount": round(discount, 2),
+                    "customer_type": str(template["customer_type"]),
+                    "budget": round(float(budget), 2),
+                    "buy": int(template["buy"]),
+                    "source_dataset": str(row.get("source_dataset") or "category_expansion"),
+                    "dataset_source": "category_expansion",
+                    "product_group": product_name,
+                    "category_l1": category_l1_map.get(semantic_category, semantic_category),
+                    "category_l2": semantic_category,
+                    "customer_frequency": float(template["frequency"]),
+                    "avg_order_value": round(float(effective_price * quantity), 2),
+                    "recency_days": float(template["recency_days"]),
+                    "price_gap": round(float(price_gap), 4),
+                    "quantity": quantity,
+                    "price_anchor": round(price_anchor, 2),
+                    "price_sensitivity_score": round(price_sensitivity, 4),
+                    "event_date": base_date + pd.Timedelta(days=index + template_index),
+                    "negative_source": template["negative_source"],
+                    "data_source": "category_expansion",
+                    "raw_category": raw_category,
+                    "review_score": review_score,
+                    "brand_trust_score": trust_score,
+                    "quality_score": quality,
+                    "popularity_score": popularity,
+                }
+            )
+
+    if not rows:
+        return behavior_frame, 0
+
+    augmented = pd.concat([behavior_frame.copy(), pd.DataFrame(rows)], ignore_index=True, sort=False)
+    return augmented, len(rows)
 
 
 def _prepare_supervised_rows(supervised_rows: pd.DataFrame) -> pd.DataFrame:
@@ -621,10 +774,16 @@ def train_model(
 ) -> dict[str, Any]:
     real_data_root = data_dir.parent if data_dir.name == "generated" else data_dir
     real_behavior_payload = load_real_behavior_payload(real_data_root)
+    category_expansion_catalog = load_category_expansion_catalog(real_data_root)
+    augmented_behavior_frame, category_expansion_training_rows = _augment_behavior_with_category_expansion(
+        real_behavior_payload.behavior_frame,
+        category_expansion_catalog,
+        seed=seed,
+    )
     dataset, dataset_payload = load_training_data(
         data_dir,
         seed,
-        real_behavior_payload.behavior_frame,
+        augmented_behavior_frame,
         allow_synthetic=allow_synthetic,
     )
 
@@ -634,7 +793,7 @@ def train_model(
             recommendation_knowledge = cached_recommendation_knowledge
         else:
             recommendation_knowledge = build_recommendation_knowledge(
-                real_behavior_payload.behavior_frame,
+                augmented_behavior_frame,
                 esci_examples=real_behavior_payload.get_auxiliary_frame("amazon_esci_examples"),
                 esci_products=real_behavior_payload.get_auxiliary_frame("amazon_esci_products"),
                 esci_sources=real_behavior_payload.get_auxiliary_frame("amazon_esci_sources"),
@@ -642,15 +801,16 @@ def train_model(
                 amazon_m2_products=real_behavior_payload.get_auxiliary_frame("amazon_m2_products"),
                 coveo_search=real_behavior_payload.get_auxiliary_frame("coveo_search"),
                 coveo_sku_content=real_behavior_payload.get_auxiliary_frame("coveo_sku_content"),
+                category_expansion_catalog=category_expansion_catalog,
             )
     else:
         behavior_layer = train_behavior_intelligence_layer(
-            real_behavior_payload.behavior_frame,
+            augmented_behavior_frame,
             real_behavior_payload.customer_profiles,
             seed=seed,
         )
         recommendation_knowledge = build_recommendation_knowledge(
-            real_behavior_payload.behavior_frame,
+            augmented_behavior_frame,
             esci_examples=real_behavior_payload.get_auxiliary_frame("amazon_esci_examples"),
             esci_products=real_behavior_payload.get_auxiliary_frame("amazon_esci_products"),
             esci_sources=real_behavior_payload.get_auxiliary_frame("amazon_esci_sources"),
@@ -658,6 +818,7 @@ def train_model(
             amazon_m2_products=real_behavior_payload.get_auxiliary_frame("amazon_m2_products"),
             coveo_search=real_behavior_payload.get_auxiliary_frame("coveo_search"),
             coveo_sku_content=real_behavior_payload.get_auxiliary_frame("coveo_sku_content"),
+            category_expansion_catalog=category_expansion_catalog,
         )
 
     real_data_sources = real_behavior_payload.available_sources
@@ -755,6 +916,7 @@ def train_model(
         "base_model_features": FEATURE_COLUMNS,
         "real_dataset_rows": real_dataset_rows,
         "real_customer_profiles": real_customer_profiles,
+        "category_expansion_training_rows": int(category_expansion_training_rows),
         "real_data_sources": real_data_sources,
         "real_data_metrics": real_data_metrics,
         **behavior_layer.metrics(),

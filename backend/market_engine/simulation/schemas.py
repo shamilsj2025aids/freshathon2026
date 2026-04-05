@@ -66,6 +66,8 @@ class MarketState:
     price_elasticity_multiplier: float = 1.0
     adoption_rate: float = 0.0
     adoption_target_upper: float = 0.0
+    market_temperature: float = 0.62
+    volatility: float = 0.08
 
     @property
     def effective_price(self) -> float:
@@ -83,6 +85,8 @@ class RecommendedProduct:
     effective_price: float
     discount: float
     score: float
+    product_type: str = ""
+    identity_source: str = ""
     shipping_days: float = 0.0
     shipping_cost: float = 0.0
     return_risk: float = 0.0
@@ -96,6 +100,7 @@ class RecommendedProduct:
     shipping_score: float = 0.0
     quality_score: float = 0.0
     organic_discovery_score: float = 0.0
+    selection_reason: str = ""
 
 
 @dataclass(slots=True)
@@ -103,6 +108,7 @@ class RecommendationContext:
     target_product_id: str
     target_category: str
     target_recommended: bool
+    target_product_type: str = ""
     primary_channel: str = "organic"
     target_rank: int | None = None
     recommendation_boost: float = 0.0
@@ -128,12 +134,14 @@ class RecommendationContext:
     top_competitor_id: str | None = None
     top_competitor_name: str | None = None
     top_competitor_category: str | None = None
+    top_competitor_product_type: str | None = None
     top_competitor_brand_name: str = ""
     top_competitor_shipping_days: float = 0.0
     top_competitor_shipping_cost: float = 0.0
     top_competitor_quality_score: float = 0.0
     top_competitor_review_score: float = 0.0
     top_competitor_brand_trust_score: float = 0.0
+    top_competitor_selection_reason: str = ""
     recommended_products: list[RecommendedProduct] = field(default_factory=list)
 
 

@@ -163,3 +163,8 @@ dist/
 *.bak
 *.tmp
 *.temp
+
+# Ignore Large Datasets
+backend/data/real/
+backend/market_engine/data/retailrocket/
+backend/model_artifacts/

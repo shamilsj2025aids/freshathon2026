@@ -88,7 +88,7 @@ class AgenticMarketSimulationEngine:
             customer_type=agent.customer_type,
             budget=agent.budget,
             reference_price=agent.reference_price,
-            product_name=config.product_name,
+            product_name=f"{config.product_name} {config.project_description or ''}".strip(),
             product_category=str(recommendation_context.target_category) if recommendation_context else None,
             review_score=float(recommendation_context.target_review_score) if recommendation_context else None,
             brand_trust_score=float(recommendation_context.target_brand_trust_score) if recommendation_context else None,
@@ -300,7 +300,10 @@ class AgenticMarketSimulationEngine:
 
             previous_day = daily_metrics[-1] if daily_metrics else None
             state = environment.build_state(day, previous_day)
-            inferred_category = normalize_product_category(product_name=config.product_name, raw_category=target_category_hint)
+            inferred_category = normalize_product_category(
+                product_name=f"{config.product_name} {config.project_description or ''}".strip(),
+                raw_category=target_category_hint,
+            )
             current_adoption = len([agent for agent in agents if agent.purchase_count > 0]) / max(config.agent_count, 1)
             _, adoption_target_upper, _ = scenario_bounds_for(
                 inferred_category,
@@ -399,7 +402,7 @@ class AgenticMarketSimulationEngine:
                         customer_type=agent.customer_type,
                         budget=agent.budget,
                         reference_price=agent.reference_price,
-                        product_name=config.product_name,
+                        product_name=f"{config.product_name} {config.project_description or ''}".strip(),
                         product_category=str(recommendation_batch.contexts.get(agent.agent_id).target_category)
                         if recommendation_batch.contexts.get(agent.agent_id)
                         else None,
@@ -437,6 +440,7 @@ class AgenticMarketSimulationEngine:
                 "social_proof": state.social_proof,
                 "scarcity_index": state.scarcity_index,
                 "product_name": config.product_name,
+                "project_description": config.project_description,
                 "product_category": str(sample_context.target_category) if sample_context else None,
                 "traffic_type": state.traffic_type,
             }
@@ -614,7 +618,11 @@ class AgenticMarketSimulationEngine:
             target_rows.iloc[0].to_dict()
             if not target_rows.empty
             else {
-                "category": "general",
+                "category": normalize_product_category(
+                    product_name=f"{config.product_name} {config.project_description or ''}".strip(),
+                    raw_category=config.project_description,
+                ),
+                "semantic_category": "general",
                 "variant_tier": "core",
                 "brand_name": config.product_name,
                 "quality_score": 0.58,
@@ -680,7 +688,11 @@ class AgenticMarketSimulationEngine:
                 4,
             ),
             "product_name": config.product_name,
-            "category": normalize_product_category(product_name=config.product_name, raw_category=target_category_hint),
+            "unique_buyers": int(unique_buyers),
+            "category": normalize_product_category(
+                product_name=f"{config.product_name} {config.project_description or ''}".strip(),
+                raw_category=target_category_hint,
+            ),
             "price": float(config.price),
             "effective_price": float(config.price * (1 - config.discount / 100)),
             "days": int(config.days),

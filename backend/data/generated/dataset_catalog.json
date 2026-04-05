@@ -1,7 +1,7 @@
 {
   "rows": 28600,
-  "buy_rate": 0.7289,
-  "feature_version": 6,
+  "buy_rate": 0.747,
+  "feature_version": 7,
   "features": [
     "price",
     "discount",
@@ -30,42 +30,42 @@
     {
       "scenario": "launch_hype",
       "rows": 4200,
-      "buy_rate": 0.7
+      "buy_rate": 0.7262
     },
     {
       "scenario": "flash_sale",
       "rows": 4200,
-      "buy_rate": 0.8055
+      "buy_rate": 0.815
     },
     {
       "scenario": "premium_drop",
       "rows": 3200,
-      "buy_rate": 0.6922
+      "buy_rate": 0.7203
     },
     {
       "scenario": "scarcity_event",
       "rows": 3200,
-      "buy_rate": 0.71
+      "buy_rate": 0.7334
     },
     {
       "scenario": "social_proof_spike",
       "rows": 4200,
-      "buy_rate": 0.7679
+      "buy_rate": 0.7779
     },
     {
       "scenario": "utility_baseline",
       "rows": 3200,
-      "buy_rate": 0.7078
+      "buy_rate": 0.7206
     },
     {
       "scenario": "competitor_pressure",
       "rows": 3200,
-      "buy_rate": 0.6853
+      "buy_rate": 0.7047
     },
     {
       "scenario": "late_adopter_recovery",
       "rows": 3200,
-      "buy_rate": 0.7356
+      "buy_rate": 0.7531
     }
   ]
 }

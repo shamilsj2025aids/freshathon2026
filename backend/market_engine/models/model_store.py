@@ -49,13 +49,13 @@ def ensure_model_artifacts() -> None:
             cached_artifact = None
 
     if cached_artifact:
+        # When the artifact is outdated, rebuild the full stack so category, behavior,
+        # and recommendation upgrades all take effect together.
         train_model(
             settings.data_dir / "generated",
             settings.model_dir,
             seed=settings.model_random_seed,
-            cached_behavior_layer=cached_artifact.get("behavior_layer"),
-            cached_recommendation_knowledge=cached_artifact.get("recommendation_knowledge"),
-            reuse_cached_behavior_layer=True,
+            reuse_cached_behavior_layer=False,
         )
         return
 

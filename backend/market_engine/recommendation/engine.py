@@ -7,20 +7,32 @@ import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 
+from app.core.config import get_settings
 from market_engine.customer_types import normalize_customer_family
+from market_engine.models.behavior_layer import has_recognized_brand
 from market_engine.recommendation.knowledge import RecommendationKnowledge
 from market_engine.recommendation.ontology import (
     build_market_identity,
+    expand_product_intent_tags,
     infer_brand_from_product_name,
+    infer_product_type,
     infer_semantic_category,
+    product_type_similarity,
     semantic_category_family,
     semantic_category_label,
     semantic_similarity,
 )
+from market_engine.recommendation.category_expansion import load_category_expansion_catalog
 from market_engine.simulation.schemas import MarketState, RecommendationContext, RecommendedProduct, SimulationConfig
 
 TARGET_PRODUCT_ID = "target:main"
 CHANNELS = ("search", "ads", "recommendation", "direct", "social")
+STRICT_FALLBACK_FAMILIES = {"sports", "office", "baby"}
+TARGETED_FALLBACK_SOURCES = {
+    "sports": {"amazon_reviews_2023_sports"},
+    "office": {"amazon_reviews_2023_office"},
+    "baby": {"amazon_reviews_2023_baby"},
+}
 POSITION_BIAS_CURVE = {
     1: 1.0,
     2: 0.68,
@@ -64,6 +76,79 @@ def _stable_seed(value: str) -> int:
     return sum(ord(character) for character in str(value))
 
 
+def _tokenize(value: str) -> set[str]:
+    return {
+        token
+        for token in str(value).lower().replace("-", " ").split()
+        if token
+    }
+
+
+def _has_usable_identity(product_name: str) -> bool:
+    cleaned = str(product_name or "").strip()
+    if cleaned.lower() in {"", "nan", "none", "null"}:
+        return False
+    if len(cleaned) < 3:
+        return False
+    return True
+
+
+def _identity_source(row: pd.Series, explicit_product_name: str) -> str:
+    source_dataset = str(row.get("source_dataset", ""))
+    if bool(row.get("catalog_identity_locked", False)):
+        return "real_catalog"
+    if source_dataset in {
+        "amazon_esci",
+        "amazon_m2",
+        "amazon_reviews_2023_sports",
+        "amazon_reviews_2023_office",
+        "amazon_reviews_2023_baby",
+    } and _has_usable_identity(explicit_product_name):
+        return "real_catalog"
+    if _has_usable_identity(explicit_product_name):
+        return "normalized_catalog"
+    return "synthetic"
+
+
+def _intent_overlap_score(target_tags: set[str], row: pd.Series) -> float:
+    candidate_tags = expand_product_intent_tags(
+        product_name=str(row.get("product_name", "")),
+        raw_category=str(row.get("raw_category", row.get("category", ""))),
+        semantic_category=str(row.get("semantic_category", "general")),
+    )
+    if not target_tags:
+        return 0.0
+    return _clip(len(target_tags.intersection(candidate_tags)) / max(min(len(target_tags), 12), 1), 0.0, 1.0)
+
+
+def _selection_reason(
+    *,
+    target_semantic_category: str,
+    target_product_type: str,
+    target_price: float,
+    row: pd.Series,
+) -> str:
+    reasons: list[str] = []
+    if str(row.get("product_type", "")) == target_product_type:
+        reasons.append("exact product-type match")
+    elif product_type_similarity(target_product_type, str(row.get("product_type", ""))) >= 0.4:
+        reasons.append("close subtype match")
+    if str(row.get("semantic_category", "")) == target_semantic_category:
+        reasons.append("same semantic category")
+    elif semantic_category_family(str(row.get("semantic_category", "general"))) == semantic_category_family(target_semantic_category):
+        reasons.append("same category family")
+    price_gap = abs(float(row.get("base_price", target_price) or target_price) - target_price) / max(target_price, 1.0)
+    if price_gap <= 0.18:
+        reasons.append("very close price band")
+    elif price_gap <= 0.4:
+        reasons.append("similar price band")
+    if float(row.get("quality_score", 0.0) or 0.0) >= 0.74:
+        reasons.append("strong quality signal")
+    if float(row.get("brand_trust_score", 0.0) or 0.0) >= 0.72:
+        reasons.append("high trust signal")
+    return ", ".join(reasons[:3]) if reasons else "fallback competitor"
+
+
 def get_position_adjusted_visibility(base_visibility: float, rank_position: int | None) -> float:
     bias = POSITION_BIAS_CURVE.get(int(rank_position or 10), 0.05)
     return float(base_visibility * bias)
@@ -86,9 +171,9 @@ def _logistics_profile(category: str, base_price: float, variant_tier: str, sour
         profile = "bulky"
     elif any(token in category_lower for token in ("cama", "banho", "sheet", "blanket", "bed", "set", "home", "kitchen", "bedding")):
         profile = "home"
-    elif any(token in category_lower for token in ("beauty", "beleza", "watch", "watches", "fashion", "shoe", "bag")):
+    elif any(token in category_lower for token in ("beauty", "beleza", "watch", "watches", "fashion", "shoe", "bag", "baby", "office", "school")):
         profile = "small"
-    elif any(token in category_lower for token in ("electronics", "computing", "mobile", "informatica", "laptop", "phone", "tech", "audio", "wearables", "accessories")):
+    elif any(token in category_lower for token in ("electronics", "computing", "mobile", "informatica", "laptop", "phone", "tech", "audio", "wearables", "accessories", "sports", "outdoor")):
         profile = "tech"
 
     base_days = {"small": 2.4, "tech": 3.1, "home": 4.0, "bulky": 5.4, "standard": 3.6}[profile]
@@ -179,9 +264,11 @@ class MarketRecommendationEngine:
                 {
                     "product_name": [self.config.product_name],
                     "category": [semantic_category_label("general")],
+                    "product_type": ["general_product"],
                     "variant_tier": ["core"],
                     "source_dataset": ["simulation"],
                     "brand_name": ["Velaro Everyday Pick Core"],
+                    "identity_source": ["simulation"],
                     "base_popularity": [0.5],
                     "quality_score": [0.55],
                     "organic_discovery_score": [0.55],
@@ -199,9 +286,11 @@ class MarketRecommendationEngine:
             [
                 "product_name",
                 "category",
+                "product_type",
                 "variant_tier",
                 "source_dataset",
                 "brand_name",
+                "identity_source",
                 "base_popularity",
                 "quality_score",
                 "organic_discovery_score",
@@ -443,6 +532,9 @@ class MarketRecommendationEngine:
             + brand_matrix * 0.04
             + exploration
         )
+        target_family = semantic_category_family(str(offers.iloc[target_index].get("semantic_category", "general")))
+        target_brand_name = str(offers.iloc[target_index].get("brand_name", ""))
+        target_base_price = float(offers.iloc[target_index].get("base_price", self.config.price) or self.config.price)
         target_bias = (
             0.018
             + price_alignment[:, target_index] * 0.042
@@ -450,6 +542,10 @@ class MarketRecommendationEngine:
             + quality_alignment[:, target_index] * 0.03
             + brand_loyalty_positive[:, target_index] * 0.016
         ) * (0.94 + max(0.0, 1 - float(self.config.competition_intensity)) * 0.08)
+        if target_family == "electronics" and target_base_price <= 60:
+            target_bias += 0.012
+        if target_family in {"sports", "office", "baby"} and not has_recognized_brand(target_brand_name):
+            target_bias *= 0.72 if target_family == "office" else 0.76
         scores[:, target_index] = scores[:, target_index] + target_bias
         scores = np.clip(scores, 0.01, 0.99)
         return self._build_batch(
@@ -515,6 +611,8 @@ class MarketRecommendationEngine:
             target_review = float(review_vector[0, target_index])
             target_brand = float(brand_vector[0, target_index])
             target_shipping = float(shipping_vector[0, target_index])
+            target_semantic_category = str(offers.iloc[target_index].get("semantic_category", "general"))
+            target_family = semantic_category_family(target_semantic_category)
             target_brand_loyalty = float(brand_matrix[agent_index, target_index])
             target_channel_index = int(np.argmax(channel_stack[agent_index, target_index]))
             primary_channel = CHANNELS[target_channel_index]
@@ -550,6 +648,16 @@ class MarketRecommendationEngine:
                     0.0,
                     0.042,
                 )
+            boost *= {
+                "electronics": 0.92,
+                "home": 0.96,
+                "beauty": 0.84,
+                "essentials": 1.02,
+                "fashion": 0.9,
+                "sports": 1.04,
+                "office": 0.82,
+                "baby": 1.0,
+            }.get(target_family, 0.94)
             boost *= browse_multiplier * competition_drag * budget_drag
             score_gap = max(0.0, top_comp_score - target_score)
             quality_gap = max(0.0, top_comp_quality - target_quality)
@@ -572,6 +680,21 @@ class MarketRecommendationEngine:
                 0.0,
                 0.22,
             )
+            competitor_pressure = _clip(
+                competitor_pressure
+                * {
+                    "electronics": 0.94,
+                    "home": 0.9,
+                    "beauty": 1.02,
+                    "essentials": 0.82,
+                    "fashion": 0.94,
+                    "sports": 0.8,
+                    "office": 1.06,
+                    "baby": 0.82,
+                }.get(target_family, 0.94),
+                0.0,
+                0.22,
+            )
             switch_hint = _clip(
                 score_gap * 0.22
                 + quality_gap * 0.1
@@ -580,6 +703,21 @@ class MarketRecommendationEngine:
                 + channel_gap * 0.06
                 + max(0.0, 0.03 - category_affinity_effect)
                 + max(0.0, 0.4 - position_bias) * 0.08,
+                0.0,
+                0.34,
+            )
+            switch_hint = _clip(
+                switch_hint
+                * {
+                    "electronics": 0.94,
+                    "home": 0.92,
+                    "beauty": 1.0,
+                    "essentials": 0.84,
+                    "fashion": 0.94,
+                    "sports": 0.82,
+                    "office": 1.02,
+                    "baby": 0.84,
+                }.get(target_family, 0.94),
                 0.0,
                 0.34,
             )
@@ -594,9 +732,11 @@ class MarketRecommendationEngine:
                         product_id=product_id,
                         product_name=str(row["product_name"]),
                         category=str(row["category"]),
+                        product_type=str(row.get("product_type", "")),
                         source_dataset=str(row["source_dataset"]),
                         variant_tier=str(row["variant_tier"]),
                         brand_name=str(row["brand_name"]),
+                        identity_source=str(row.get("identity_source", "")),
                         effective_price=round(float(row["effective_price"]), 2),
                         discount=round(float(row["discount"]), 2),
                         score=round(float(scores[agent_index, int(product_index)]), 4),
@@ -613,11 +753,13 @@ class MarketRecommendationEngine:
                         shipping_score=round(float(row["shipping_score"]), 4),
                         quality_score=round(float(row["quality_score"]), 4),
                         organic_discovery_score=round(float(row["organic_discovery_score"]), 4),
+                        selection_reason=str(row.get("selection_reason", "")),
                     )
                 )
             contexts[agent.agent_id] = RecommendationContext(
                 target_product_id=TARGET_PRODUCT_ID,
                 target_category=str(offers.iloc[target_index]["category"]),
+                target_product_type=str(offers.iloc[target_index].get("product_type", "")),
                 target_recommended=target_recommended,
                 primary_channel=primary_channel,
                 target_rank=target_rank,
@@ -644,12 +786,14 @@ class MarketRecommendationEngine:
                 top_competitor_id=str(top_comp["product_id"]),
                 top_competitor_name=str(top_comp["product_name"]),
                 top_competitor_category=str(top_comp["category"]),
+                top_competitor_product_type=str(top_comp.get("product_type", "")),
                 top_competitor_brand_name=str(top_comp["brand_name"]),
                 top_competitor_shipping_days=round(float(top_comp["shipping_days"]), 2),
                 top_competitor_shipping_cost=round(float(top_comp["shipping_cost"]), 2),
                 top_competitor_quality_score=round(top_comp_quality, 4),
                 top_competitor_review_score=round(top_comp_review, 4),
                 top_competitor_brand_trust_score=round(top_comp_brand, 4),
+                top_competitor_selection_reason=str(top_comp.get("selection_reason", "")),
                 recommended_products=recommendations,
             )
 
@@ -662,9 +806,11 @@ class MarketRecommendationEngine:
                 "product_id": str(row["product_id"]),
                 "product_name": str(row["product_name"]),
                 "category": str(row["category"]),
+                "product_type": str(row.get("product_type", "")),
                 "variant_tier": str(row["variant_tier"]),
                 "source_dataset": str(row["source_dataset"]),
                 "brand_name": str(row["brand_name"]),
+                "identity_source": str(row.get("identity_source", "")),
                 "recommendations": int(counts.get(str(row["product_id"]), 0)),
                 "visibility_score": round(float(row["visibility_score"]), 4),
                 "effective_price": round(float(row["effective_price"]), 2),
@@ -813,6 +959,70 @@ class MarketRecommendationEngine:
             )
         else:
             prepared["semantic_category"] = prepared["semantic_category"].fillna("general").astype(str)
+        prepared["title_semantic_category"] = prepared["product_name"].astype(str).apply(
+            lambda value: infer_semantic_category(product_name=value, raw_category="")
+        )
+        prepared["title_product_type"] = prepared.apply(
+            lambda row: infer_product_type(
+                product_name=str(row.get("product_name", "")),
+                raw_category="",
+                semantic_category=str(row.get("title_semantic_category", "general")),
+            ),
+            axis=1,
+        )
+        prepared["revalidated_semantic_category"] = prepared.apply(
+            lambda row: infer_semantic_category(
+                product_name=str(row.get("product_name", "")),
+                raw_category=str(row.get("raw_category", row.get("category", "general"))),
+            ),
+            axis=1,
+        )
+        title_override_mask = (
+            prepared["title_semantic_category"].astype(str).ne("general")
+            & prepared["semantic_category"].astype(str)
+            .apply(semantic_category_family)
+            .ne(prepared["title_semantic_category"].astype(str).apply(semantic_category_family))
+        )
+        prepared.loc[title_override_mask, "semantic_category"] = prepared.loc[title_override_mask, "title_semantic_category"]
+        override_mask = (
+            prepared["revalidated_semantic_category"].astype(str).ne("general")
+            & (
+                prepared["title_semantic_category"].astype(str).eq("general")
+                | ~prepared["product_name"].astype(str).apply(_has_usable_identity)
+            )
+            & (
+                prepared["semantic_category"].astype(str).eq("general")
+                | (
+                    prepared["semantic_category"].astype(str)
+                    .apply(semantic_category_family)
+                    .ne(prepared["revalidated_semantic_category"].astype(str).apply(semantic_category_family))
+                )
+            )
+        )
+        prepared.loc[override_mask, "semantic_category"] = prepared.loc[override_mask, "revalidated_semantic_category"]
+        ambiguous_real_title_sources = {
+            "amazon_esci",
+            "amazon_m2",
+            "amazon_reviews_2023_sports",
+            "amazon_reviews_2023_office",
+            "amazon_reviews_2023_baby",
+        }
+        ambiguous_mask = (
+            prepared["source_dataset"].astype(str).isin(ambiguous_real_title_sources)
+            & prepared["title_semantic_category"].astype(str).eq("general")
+        )
+        prepared.loc[ambiguous_mask, "semantic_category"] = "general"
+        category_expansion_family_targets = {
+            "amazon_reviews_2023_sports": "sports_outdoor",
+            "amazon_reviews_2023_office": "office_school",
+            "amazon_reviews_2023_baby": "baby_kids",
+        }
+        for source_dataset, semantic_target in category_expansion_family_targets.items():
+            source_mask = prepared["source_dataset"].astype(str).eq(source_dataset)
+            family_target = semantic_category_family(semantic_target)
+            family_mismatch = prepared["semantic_category"].astype(str).apply(semantic_category_family).ne(family_target)
+            prepared.loc[source_mask & family_mismatch, "semantic_category"] = semantic_target
+        prepared = prepared.drop(columns=["revalidated_semantic_category"], errors="ignore")
 
         prepared["category_family"] = prepared["semantic_category"].apply(
             lambda value: semantic_category_family(str(value))
@@ -821,7 +1031,60 @@ class MarketRecommendationEngine:
             lambda value: semantic_category_label(str(value))
         )
         prepared["category"] = prepared["category_label"].astype(str)
+        prepared["recomputed_product_type"] = prepared.apply(
+            lambda row: infer_product_type(
+                product_name=str(row.get("product_name", "")),
+                raw_category=(
+                    str(row.get("product_name", ""))
+                    if _has_usable_identity(str(row.get("product_name", "")))
+                    else str(row.get("raw_category", row.get("category", "general")))
+                ),
+                semantic_category=str(row.get("semantic_category", "general")),
+            ),
+            axis=1,
+        )
+        if "product_type" not in prepared.columns:
+            prepared["product_type"] = prepared["recomputed_product_type"].astype(str)
+        else:
+            prepared["product_type"] = prepared["product_type"].fillna("").astype(str)
+            stale_product_type_mask = (
+                prepared["product_type"].eq("")
+                | (
+                    prepared["recomputed_product_type"].astype(str).ne("general_product")
+                    & prepared["product_type"].astype(str).eq("general_product")
+                )
+                | (
+                    prepared["category_family"].astype(str).isin(STRICT_FALLBACK_FAMILIES)
+                    & prepared["recomputed_product_type"].astype(str).ne("general_product")
+                    & prepared["title_product_type"].astype(str).eq(prepared["recomputed_product_type"].astype(str))
+                    & prepared["product_type"].astype(str).ne(prepared["recomputed_product_type"].astype(str))
+                )
+            )
+            prepared.loc[stale_product_type_mask, "product_type"] = prepared.loc[
+                stale_product_type_mask, "recomputed_product_type"
+            ].astype(str)
+        prepared = prepared.drop(columns=["recomputed_product_type"], errors="ignore")
+        if "catalog_identity_locked" not in prepared.columns:
+            prepared["catalog_identity_locked"] = False
+        prepared["catalog_identity_locked"] = prepared["catalog_identity_locked"].fillna(False).astype(bool)
+        if "synthetic_variant" not in prepared.columns:
+            prepared["synthetic_variant"] = False
+        prepared["synthetic_variant"] = prepared["synthetic_variant"].fillna(False).astype(bool)
+        prepared["identity_source"] = prepared.apply(
+            lambda row: _identity_source(row, str(row.get("product_name", "") or "").strip()),
+            axis=1,
+        )
         return prepared
+
+    def _runtime_category_expansion_catalog(self) -> pd.DataFrame:
+        settings = get_settings()
+        try:
+            catalog = load_category_expansion_catalog(settings.data_dir)
+        except Exception:
+            return pd.DataFrame()
+        if catalog.empty:
+            return catalog
+        return self._prepare_catalog(catalog)
 
     def _build_product_pool(self) -> pd.DataFrame:
         if not self.enabled:
@@ -836,6 +1099,7 @@ class MarketRecommendationEngine:
                             "category_family": "general",
                             "category_label": semantic_category_label("general"),
                             "category": semantic_category_label("general"),
+                            "product_type": "general_product",
                             "variant_tier": "core",
                             "source_dataset": "simulation",
                             "base_price": float(self.config.price),
@@ -856,27 +1120,75 @@ class MarketRecommendationEngine:
                 )
             )
         catalog = self._prepare_catalog(self.knowledge.catalog.copy())
+        category_expansion_catalog = self._runtime_category_expansion_catalog()
+        if not category_expansion_catalog.empty:
+            catalog = (
+                pd.concat([catalog, category_expansion_catalog], ignore_index=True, sort=False)
+                .drop_duplicates(subset=["product_id"], keep="first")
+                .reset_index(drop=True)
+            )
         if catalog.empty:
             self.enabled = False
             return self._build_product_pool()
         target_template = self._infer_target_template(catalog)
         target_semantic_category = str(target_template.get("semantic_category", "general"))
+        target_product_type = str(
+            target_template.get(
+                "product_type",
+                infer_product_type(
+                    product_name=f"{self.config.product_name} {self.config.project_description or ''}",
+                    raw_category=self.config.project_description,
+                    semantic_category=target_semantic_category,
+                ),
+            )
+        )
+        target_family = semantic_category_family(target_semantic_category)
         target_known_brand = infer_brand_from_product_name(self.config.product_name)
+        target_price_anchor = float(target_template.get("price_anchor", target_template.get("base_price", self.config.price)) or self.config.price)
+        if float(self.config.price) <= min(target_price_anchor * 0.82, 60.0):
+            target_variant_tier = "value"
+        elif float(self.config.price) >= max(target_price_anchor * 1.22, 120.0):
+            target_variant_tier = "premium"
+        else:
+            target_variant_tier = "core"
+        launch_brand_seed = next(
+            (
+                token.title()
+                for token in str(self.config.product_name).replace("-", " ").split()
+                if token.isalpha() and len(token) >= 4
+            ),
+            semantic_category_label(target_semantic_category).split(">")[0].strip(),
+        )
         target_display_brand, _ = build_market_identity(
             semantic_category=target_semantic_category,
-            variant_tier=str(target_template.get("variant_tier", "core")),
+            variant_tier=target_variant_tier,
             seed=self.config.product_name,
         )
+        if not target_known_brand:
+            target_display_brand = (
+                f"{launch_brand_seed} Labs"
+                if target_family == "electronics"
+                else f"{launch_brand_seed} Collective"
+            )
         recognized_brand_boost = 0.0
         if target_known_brand:
-            recognized_brand_boost = 0.08 if target_semantic_category == "electronics" else 0.05
+            recognized_brand_boost = 0.08 if target_family == "electronics" else 0.06 if target_family in {"beauty", "baby"} else 0.05
         launch_boost = 0.03
-        if target_semantic_category == "beauty_personal_care":
+        if target_family == "beauty":
             launch_boost = 0.05
-        elif target_semantic_category in {"essentials", "fashion_accessories"}:
+        elif target_family in {"essentials", "fashion"}:
             launch_boost = 0.045
-        elif target_semantic_category == "electronics":
+        elif target_family == "electronics":
             launch_boost = 0.05
+        elif target_family == "sports":
+            launch_boost = 0.028
+        elif target_family == "office":
+            launch_boost = 0.022
+        elif target_family == "baby":
+            launch_boost = 0.024
+        emerging_brand_penalty = 0.0
+        if not target_known_brand and target_family in {"sports", "office", "baby"}:
+            emerging_brand_penalty = 0.09 if target_family == "office" else 0.075 if target_family == "baby" else 0.07
         target_row = target_template.to_dict()
         target_row.update(
             {
@@ -888,70 +1200,247 @@ class MarketRecommendationEngine:
                 "category_family": semantic_category_family(target_semantic_category),
                 "category_label": semantic_category_label(target_semantic_category),
                 "category": semantic_category_label(target_semantic_category),
+                "product_type": target_product_type,
+                "variant_tier": target_variant_tier,
                 "base_price": float(self.config.price),
                 "base_discount": float(self.config.discount),
-                "price_anchor": float(target_template["price_anchor"]),
+                "price_anchor": target_price_anchor,
                 "base_popularity": _clip(
-                    float(target_template["popularity_score"]) + 0.02 + launch_boost * 0.6 + recognized_brand_boost * 0.35,
+                    float(target_template["popularity_score"])
+                    + (0.0 if emerging_brand_penalty else 0.02)
+                    + launch_boost * 0.6
+                    + recognized_brand_boost * 0.35
+                    - emerging_brand_penalty * 0.52,
                     0.08,
                     0.9,
                 ),
                 "organic_discovery_score": _clip(
-                    float(target_template["organic_discovery_score"]) + launch_boost * 0.45 + recognized_brand_boost * 0.25,
+                    float(target_template["organic_discovery_score"])
+                    + launch_boost * 0.34
+                    + recognized_brand_boost * 0.25
+                    - emerging_brand_penalty * 0.44,
                     0.12,
                     0.96,
                 ),
                 "brand_trust_score": _clip(
-                    float(target_template.get("brand_trust_score", 0.6)) + launch_boost * 0.35 + recognized_brand_boost,
+                    float(target_template.get("brand_trust_score", 0.6))
+                    + launch_boost * 0.25
+                    + recognized_brand_boost
+                    - emerging_brand_penalty * 0.5,
                     0.18,
                     0.98,
                 ),
                 "quality_score": _clip(
-                    float(target_template.get("quality_score", 0.58)) + launch_boost * 0.4 + recognized_brand_boost * 0.72,
+                    float(target_template.get("quality_score", 0.58))
+                    + launch_boost * 0.28
+                    + recognized_brand_boost * 0.72
+                    - emerging_brand_penalty * 0.32,
                     0.18,
                     0.98,
                 ),
                 "review_score": _clip(
-                    float(target_template.get("review_score", 0.58)) + launch_boost * 0.2 + recognized_brand_boost * 0.4,
+                    float(target_template.get("review_score", 0.58))
+                    + launch_boost * 0.12
+                    + recognized_brand_boost * 0.4
+                    - emerging_brand_penalty * 0.18,
                     0.12,
                     0.98,
                 ),
                 "brand_name": target_known_brand or target_display_brand,
+                "identity_source": "simulation",
             }
         )
         catalog = catalog.loc[catalog["product_id"] != str(target_template["product_id"])].copy()
-        target_family = semantic_category_family(target_semantic_category)
+        target_tags = expand_product_intent_tags(
+            product_name=f"{self.config.product_name} {self.config.project_description or ''}",
+            raw_category=self.config.project_description,
+            semantic_category=target_semantic_category,
+        )
         catalog["semantic_similarity"] = catalog["semantic_category"].astype(str).apply(
             lambda value: semantic_similarity(target_semantic_category, str(value))
         )
+        catalog["product_type_similarity"] = catalog["product_type"].astype(str).apply(
+            lambda value: product_type_similarity(target_product_type, str(value))
+        )
+        catalog["exact_product_type_match"] = catalog["product_type"].astype(str).eq(target_product_type).astype(float)
+        catalog["strict_product_type_match"] = (
+            catalog["title_product_type"].astype(str).eq(target_product_type)
+            | (
+                catalog["exact_product_type_match"].astype(float).gt(0.0)
+                & catalog["title_product_type"].astype(str).eq("general_product")
+                & ~catalog["identity_source"].astype(str).eq("real_catalog")
+            )
+        ).astype(float)
         catalog["family_match"] = (catalog["category_family"].astype(str) == target_family).astype(float)
+        catalog["title_family_match"] = (
+            catalog["title_semantic_category"].astype(str).apply(semantic_category_family).eq(target_family).astype(float)
+        )
+        catalog["intent_overlap"] = catalog.apply(lambda row: _intent_overlap_score(target_tags, row), axis=1)
         price_distance = (catalog["base_price"].astype(float) - float(self.config.price)).abs()
         distance_score = 1 - _normalize_array(price_distance.to_numpy())
-        catalog["selection_score"] = (
-            catalog["semantic_similarity"].astype(float) * 0.3
-            + catalog["family_match"].astype(float) * 0.06
-            + catalog["organic_discovery_score"].astype(float) * 0.18
-            + catalog["quality_score"].astype(float) * 0.18
-            + catalog["popularity_score"].astype(float) * 0.1
-            + distance_score * 0.12
-            + catalog["brand_trust_score"].astype(float) * 0.06
+        catalog["price_band_match"] = (
+            catalog["base_price"].astype(float).between(float(self.config.price) * 0.58, float(self.config.price) * 1.72)
+        ).astype(float)
+        catalog["identity_priority"] = catalog["identity_source"].map(
+            {"real_catalog": 1.0, "normalized_catalog": 0.62, "synthetic": 0.18}
+        ).fillna(0.18)
+        strict_family_fallback = target_family in STRICT_FALLBACK_FAMILIES
+        targeted_source_match = catalog["source_dataset"].astype(str).isin(
+            TARGETED_FALLBACK_SOURCES.get(target_family, set())
         )
-        same_group = catalog.loc[catalog["semantic_similarity"].astype(float) >= 0.95].sort_values(
-            "selection_score", ascending=False
-        ).head(5)
-        adjacent_group = catalog.loc[
-            (catalog["semantic_similarity"].astype(float) >= 0.46)
-            & (catalog["semantic_similarity"].astype(float) < 0.95)
-        ].sort_values("selection_score", ascending=False).head(5)
-        family_group = catalog.loc[
-            (catalog["family_match"].astype(float) > 0.0)
-            & (catalog["semantic_similarity"].astype(float) < 0.46)
-        ].sort_values("selection_score", ascending=False).head(4)
-        competitors = pd.concat([same_group, adjacent_group, family_group], ignore_index=True).drop_duplicates(
-            subset=["product_id"]
+        catalog["targeted_source_match"] = targeted_source_match.astype(float)
+        synthetic_penalty = catalog["synthetic_variant"].astype(bool).astype(float) * 0.08
+        wrong_type_penalty = (
+            ((catalog["family_match"].astype(float) > 0.0) & (catalog["strict_product_type_match"].astype(float) == 0.0)).astype(float)
+            * 0.16
+        )
+        catalog["selection_score"] = (
+            catalog["strict_product_type_match"].astype(float) * 0.34
+            + catalog["product_type_similarity"].astype(float) * 0.12
+            + catalog["semantic_similarity"].astype(float) * 0.18
+            + catalog["intent_overlap"].astype(float) * 0.14
+            + distance_score * 0.1
+            + catalog["price_band_match"].astype(float) * 0.06
+            + catalog["quality_score"].astype(float) * 0.05
+            + catalog["organic_discovery_score"].astype(float) * 0.05
+            + catalog["brand_trust_score"].astype(float) * 0.04
+            + catalog["identity_priority"].astype(float) * 0.08
+            + catalog["family_match"].astype(float) * 0.02
+            + catalog["targeted_source_match"].astype(float) * (0.05 if strict_family_fallback else 0.0)
+            - wrong_type_penalty
+            - synthetic_penalty
+        )
+        fallback_precision_mask = pd.Series(True, index=catalog.index)
+        if strict_family_fallback:
+            fallback_precision_mask = (
+                catalog["category_family"].astype(str).eq(target_family)
+                & (
+                    catalog["semantic_category"].astype(str).eq(target_semantic_category)
+                    | catalog["title_semantic_category"].astype(str).eq(target_semantic_category)
+                    | (
+                        targeted_source_match
+                        & (
+                            catalog["title_family_match"].astype(float).gt(0.0)
+                            | catalog["intent_overlap"].astype(float).ge(0.12)
+                            | catalog["product_type_similarity"].astype(float).ge(0.28)
+                        )
+                    )
+                    | (
+                        catalog["product_type_similarity"].astype(float).ge(0.42)
+                        & catalog["intent_overlap"].astype(float).ge(0.12)
+                    )
+                )
+            )
+        exact_type_group = catalog.loc[catalog["strict_product_type_match"].astype(float) > 0.0].sort_values(
+            ["selection_score", "identity_priority", "quality_score"],
+            ascending=False,
+        )
+        if strict_family_fallback:
+            same_semantic_mask = (
+                (catalog["semantic_similarity"].astype(float) >= 0.95)
+                & (catalog["strict_product_type_match"].astype(float) == 0.0)
+                & fallback_precision_mask
+            )
+            family_group_mask = (
+                (catalog["family_match"].astype(float) > 0.0)
+                & (catalog["semantic_similarity"].astype(float) < 0.95)
+                & fallback_precision_mask
+                & (
+                    catalog["title_family_match"].astype(float).gt(0.0)
+                    | catalog["targeted_source_match"].astype(float).gt(0.0)
+                    | catalog["product_type_similarity"].astype(float).ge(0.42)
+                    | catalog["intent_overlap"].astype(float).ge(0.14)
+                )
+            )
+        else:
+            same_semantic_mask = (
+                (catalog["semantic_similarity"].astype(float) >= 0.95)
+                & (catalog["strict_product_type_match"].astype(float) == 0.0)
+                & (
+                    catalog["title_semantic_category"].astype(str).eq(target_semantic_category)
+                    | ~catalog["identity_source"].astype(str).eq("real_catalog")
+                )
+            )
+            family_group_mask = (
+                (catalog["family_match"].astype(float) > 0.0)
+                & (catalog["semantic_similarity"].astype(float) < 0.95)
+                & (
+                    catalog["title_semantic_category"].astype(str).apply(semantic_category_family).eq(target_family)
+                    | ~catalog["identity_source"].astype(str).eq("real_catalog")
+                )
+            )
+        same_semantic_group = catalog.loc[same_semantic_mask].sort_values(
+            ["selection_score", "identity_priority"], ascending=False
+        )
+        family_group = catalog.loc[family_group_mask].sort_values(
+            ["selection_score", "identity_priority"], ascending=False
+        )
+        if strict_family_fallback and targeted_source_match.any():
+            targeted_exact_type_group = exact_type_group.loc[targeted_source_match.loc[exact_type_group.index]].sort_values(
+                ["selection_score", "identity_priority", "quality_score"],
+                ascending=False,
+            )
+            targeted_same_semantic_group = same_semantic_group.loc[
+                targeted_source_match.loc[same_semantic_group.index]
+            ].sort_values(["selection_score", "identity_priority"], ascending=False)
+            targeted_family_group = family_group.loc[targeted_source_match.loc[family_group.index]].sort_values(
+                ["selection_score", "identity_priority"], ascending=False
+            )
+            if targeted_same_semantic_group.shape[0] >= 2:
+                same_semantic_group = targeted_same_semantic_group
+            if targeted_family_group.shape[0] >= 2:
+                family_group = targeted_family_group
+            if targeted_exact_type_group.shape[0] >= 2 or (
+                targeted_exact_type_group.shape[0] >= 1 and targeted_same_semantic_group.shape[0] >= 3
+            ):
+                exact_type_group = targeted_exact_type_group
+
+        competitor_parts: list[pd.DataFrame] = []
+        if exact_type_group.shape[0] >= 5:
+            competitor_parts.append(exact_type_group.head(6))
+        elif exact_type_group.shape[0] >= 3:
+            competitor_parts.append(exact_type_group.head(5))
+            competitor_parts.append(same_semantic_group.head(2))
+        elif exact_type_group.shape[0] >= 1:
+            competitor_parts.append(exact_type_group.head(4))
+            competitor_parts.append(same_semantic_group.head(3))
+            competitor_parts.append(family_group.head(1))
+        else:
+            competitor_parts.append(same_semantic_group.head(5))
+            competitor_parts.append(family_group.head(2))
+
+        competitors = (
+            pd.concat(competitor_parts, ignore_index=True)
+            .sort_values(["selection_score", "identity_priority"], ascending=False)
+            .drop_duplicates(subset=["product_id"])
+            .drop_duplicates(subset=["product_name", "brand_name", "source_dataset"])
         )
         if competitors.empty:
-            competitors = catalog.sort_values("selection_score", ascending=False).head(6)
+            if strict_family_fallback:
+                fallback_catalog = catalog.loc[fallback_precision_mask].copy()
+                if fallback_catalog.empty:
+                    fallback_catalog = catalog.loc[catalog["category_family"].astype(str).eq(target_family)].copy()
+                if not fallback_catalog.empty:
+                    competitors = (
+                        fallback_catalog.sort_values(["selection_score", "identity_priority"], ascending=False)
+                        .drop_duplicates(subset=["product_name", "brand_name", "source_dataset"])
+                        .head(6)
+                    )
+            if competitors.empty:
+                competitors = (
+                    catalog.sort_values(["selection_score", "identity_priority"], ascending=False)
+                    .drop_duplicates(subset=["product_name", "brand_name", "source_dataset"])
+                    .head(6)
+                )
+        competitors["selection_reason"] = competitors.apply(
+            lambda row: _selection_reason(
+                target_semantic_category=target_semantic_category,
+                target_product_type=target_product_type,
+                target_price=float(self.config.price),
+                row=row,
+            ),
+            axis=1,
+        )
         competitors = competitors[
             [
                 "product_id",
@@ -961,8 +1450,10 @@ class MarketRecommendationEngine:
                 "raw_category",
                 "semantic_category",
                 "category_family",
+                "product_type",
                 "variant_tier",
                 "source_dataset",
+                "identity_source",
                 "base_price",
                 "base_discount",
                 "price_anchor",
@@ -976,6 +1467,7 @@ class MarketRecommendationEngine:
                 "shipping_score",
                 "quality_score",
                 "organic_discovery_score",
+                "selection_reason",
             ]
         ].rename(columns={"popularity_score": "base_popularity"})
         return self._enriched_rows(pd.concat([pd.DataFrame([target_row]), competitors], ignore_index=True))
@@ -986,6 +1478,7 @@ class MarketRecommendationEngine:
         enriched = frame.copy()
         brand_names: list[str] = []
         display_names: list[str] = []
+        identity_sources: list[str] = []
         shipping_days: list[float] = []
         shipping_costs: list[float] = []
         return_risks: list[float] = []
@@ -1000,7 +1493,8 @@ class MarketRecommendationEngine:
             if explicit_brand.lower() in {"nan", "none", "null"}:
                 explicit_brand = ""
             explicit_product_name = str(row.get("product_name", "") or "").strip()
-            preserve_catalog_identity = bool(row.get("catalog_identity_locked", False)) or source_dataset == "amazon_esci"
+            row_identity_source = _identity_source(row, explicit_product_name)
+            preserve_catalog_identity = row_identity_source != "synthetic"
             if str(row["product_id"]) == TARGET_PRODUCT_ID:
                 brand_name = explicit_brand or infer_brand_from_product_name(self.config.product_name)
                 if not brand_name:
@@ -1010,17 +1504,19 @@ class MarketRecommendationEngine:
                         seed=self.config.product_name,
                     )
                 display_name = str(row.get("product_name", self.config.product_name))
+                row_identity_source = "simulation"
             else:
                 if preserve_catalog_identity and explicit_product_name:
                     brand_name = explicit_brand or infer_brand_from_product_name(explicit_product_name)
                     display_name = explicit_product_name
                     if not brand_name:
-                        brand_name, display_name = build_market_identity(
+                        generated_brand, _ = build_market_identity(
                             semantic_category=semantic_category,
                             variant_tier=variant_tier,
                             seed=f"{row.get('product_id', '')}:{row.get('raw_category', category)}:{source_dataset}",
                             exclude_brands=[infer_brand_from_product_name(self.config.product_name)],
                         )
+                        brand_name = generated_brand
                 else:
                     brand_name, display_name = build_market_identity(
                         semantic_category=semantic_category,
@@ -1028,6 +1524,7 @@ class MarketRecommendationEngine:
                         seed=f"{row.get('product_id', '')}:{row.get('raw_category', category)}:{source_dataset}",
                         exclude_brands=[infer_brand_from_product_name(self.config.product_name)],
                     )
+                    row_identity_source = "synthetic"
             days, cost = _logistics_profile(category, base_price, variant_tier, source_dataset)
             return_risk, cancellation_risk = _risk_profile(
                 quality_score=float(row["quality_score"]),
@@ -1039,12 +1536,14 @@ class MarketRecommendationEngine:
             )
             brand_names.append(brand_name)
             display_names.append(display_name)
+            identity_sources.append(row_identity_source)
             shipping_days.append(days)
             shipping_costs.append(cost)
             return_risks.append(return_risk)
             cancellation_risks.append(cancellation_risk)
         enriched["product_name"] = display_names
         enriched["brand_name"] = brand_names
+        enriched["identity_source"] = identity_sources
         enriched["shipping_days"] = shipping_days
         enriched["shipping_cost"] = shipping_costs
         enriched["return_risk"] = return_risks
@@ -1052,24 +1551,58 @@ class MarketRecommendationEngine:
         return enriched
 
     def _infer_target_template(self, catalog: pd.DataFrame) -> pd.Series:
-        tokens = {token for token in str(self.config.product_name).lower().replace("-", " ").split() if token}
+        target_text = f"{self.config.product_name} {self.config.project_description or ''}"
+        tokens = _tokenize(target_text)
         scored = catalog.copy()
-        scored["token_overlap"] = scored["raw_category"].astype(str).apply(
-            lambda value: len(tokens.intersection(set(value.lower().replace("-", " ").split())))
+        inferred_semantic_category = infer_semantic_category(
+            product_name=target_text,
+            raw_category=self.config.project_description,
         )
-        inferred_semantic_category = infer_semantic_category(product_name=self.config.product_name)
+        inferred_product_type = infer_product_type(
+            product_name=target_text,
+            raw_category=self.config.project_description,
+            semantic_category=inferred_semantic_category,
+        )
+        exact_semantic_matches = scored["semantic_category"].astype(str) == inferred_semantic_category
+        if int(exact_semantic_matches.sum()) >= 2:
+            scored = scored.loc[exact_semantic_matches].copy()
+        exact_type_matches = scored["product_type"].astype(str) == inferred_product_type
+        if int(exact_type_matches.sum()) >= 2:
+            scored = scored.loc[exact_type_matches].copy()
+        scored["token_overlap"] = scored.apply(
+            lambda row: len(
+                tokens.intersection(
+                    _tokenize(f"{row.get('product_name', '')} {row.get('raw_category', '')} {row.get('brand_name', '')}")
+                )
+            ),
+            axis=1,
+        )
         scored["semantic_match"] = scored["semantic_category"].astype(str).apply(
             lambda value: semantic_similarity(inferred_semantic_category, str(value))
         )
+        scored["product_type_match"] = scored["product_type"].astype(str).apply(
+            lambda value: product_type_similarity(inferred_product_type, str(value))
+        )
+        target_tags = expand_product_intent_tags(
+            product_name=target_text,
+            raw_category=self.config.project_description,
+            semantic_category=inferred_semantic_category,
+        )
+        scored["intent_overlap"] = scored.apply(lambda row: _intent_overlap_score(target_tags, row), axis=1)
         scored["price_distance"] = (scored["base_price"].astype(float) - float(self.config.price)).abs()
+        scored["identity_priority"] = scored["identity_source"].map(
+            {"real_catalog": 1.0, "normalized_catalog": 0.62, "synthetic": 0.18}
+        ).fillna(0.18)
         scored["match_score"] = (
-            scored["semantic_match"].astype(float) * 0.42
-            + scored["token_overlap"].astype(float) * 0.16
-            + (1 - _normalize_array(scored["price_distance"].to_numpy())) * 0.18
-            + scored["organic_discovery_score"].astype(float) * 0.1
-            + scored["quality_score"].astype(float) * 0.08
-            + scored["brand_trust_score"].astype(float) * 0.04
-            + scored["popularity_score"].astype(float) * 0.02
+            scored["product_type_match"].astype(float) * 0.34
+            + scored["semantic_match"].astype(float) * 0.24
+            + scored["intent_overlap"].astype(float) * 0.14
+            + scored["token_overlap"].astype(float) * 0.08
+            + (1 - _normalize_array(scored["price_distance"].to_numpy())) * 0.1
+            + scored["identity_priority"].astype(float) * 0.06
+            + scored["organic_discovery_score"].astype(float) * 0.02
+            + scored["quality_score"].astype(float) * 0.02
+            - scored["synthetic_variant"].astype(bool).astype(float) * 0.08
         )
         return scored.sort_values("match_score", ascending=False).iloc[0]
 

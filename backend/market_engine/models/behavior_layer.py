@@ -93,8 +93,18 @@ CONVERSION_CEILINGS = {
     ("fashion_accessories", "budget"): 0.12,
     ("home_living", "premium"): 0.035,
     ("home_living", "mid"): 0.07,
+    ("home_living", "budget"): 0.095,
     ("essentials", "any"): 0.1,
     ("beauty_personal_care", "any"): 0.09,
+    ("sports_outdoor", "premium"): 0.04,
+    ("sports_outdoor", "mid"): 0.075,
+    ("sports_outdoor", "budget"): 0.115,
+    ("office_school", "premium"): 0.048,
+    ("office_school", "mid"): 0.088,
+    ("office_school", "budget"): 0.13,
+    ("baby_kids", "premium"): 0.045,
+    ("baby_kids", "mid"): 0.078,
+    ("baby_kids", "budget"): 0.1,
     ("default", "default"): 0.06,
 }
 
@@ -206,8 +216,21 @@ def compute_contextual_cap(
             signal_bonus += 0.01
     elif category in {"beauty_personal_care", "essentials"}:
         signal_bonus += max(0.0, review_score - 0.68) * 0.03
+    elif category == "sports_outdoor":
+        signal_bonus += max(0.0, review_score - 0.58) * 0.04
+        signal_bonus += max(0.0, trust_score - 0.56) * 0.03
+        if recognized_brand:
+            signal_bonus += 0.008
+    elif category == "office_school":
+        signal_bonus += max(0.0, review_score - 0.6) * 0.035
+        signal_bonus += max(0.0, trust_score - 0.58) * 0.03
+    elif category == "baby_kids":
+        signal_bonus += max(0.0, review_score - 0.62) * 0.045
+        signal_bonus += max(0.0, trust_score - 0.62) * 0.045
+        if recognized_brand:
+            signal_bonus += 0.01
     cap = min(base_ceiling * traffic_multiplier + signal_bonus, empirical_cap + signal_bonus)
-    return _clip(cap, 0.01, 0.22)
+    return _clip(cap, 0.01, 0.24)
 
 
 def apply_discount_effect(

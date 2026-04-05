@@ -7,6 +7,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from market_engine.models.base_features import normalize_product_category
+from market_engine.recommendation.ontology import (
+    expand_product_intent_tags,
+    infer_product_type,
+    semantic_category_family,
+    semantic_similarity,
+)
 from market_engine.simulation.schemas import SimulationConfig
 
 
@@ -23,13 +30,15 @@ def _tokenize(value: str) -> set[str]:
 
 
 SEMANTIC_CATEGORY_KEYWORDS: dict[str, set[str]] = {
-    "kitchen_home": {"pressure", "cooker", "kitchen", "cook", "cookware", "pot", "pan", "appliance", "household", "home", "lunch"},
-    "home_fabric": {"sheet", "blanket", "bed", "bath", "doormat", "towel", "linen", "set"},
-    "personal_care": {"soap", "shampoo", "cream", "skin", "beauty", "care", "wash", "perfume"},
-    "grocery_essentials": {"grocery", "food", "snack", "tea", "coffee", "daily", "detergent", "toothpaste"},
-    "tech": {"phone", "laptop", "tablet", "audio", "headphone", "tech", "smart", "notebook"},
-    "study_office": {"study", "student", "school", "office", "stationery", "backpack"},
-    "fashion_accessory": {"watch", "jewelry", "fashion", "bag", "wallet", "accessory"},
+    "home_kitchen": {"pressure", "cooker", "kitchen", "cook", "cookware", "pot", "pan", "appliance", "household", "home", "lunch", "air", "fryer"},
+    "home_living": {"sheet", "blanket", "bed", "bath", "doormat", "towel", "linen", "set", "chair", "table", "lamp", "decor", "storage", "sofa"},
+    "beauty_personal_care": {"soap", "shampoo", "cream", "skin", "beauty", "care", "wash", "perfume", "serum", "cleanser", "lotion"},
+    "essentials_daily": {"grocery", "food", "snack", "tea", "coffee", "daily", "detergent", "toothpaste", "essential", "household"},
+    "electronics_computing": {"phone", "laptop", "tablet", "audio", "headphone", "tech", "smart", "notebook", "computer", "monitor", "keyboard", "mouse", "charger"},
+    "office_school": {"study", "student", "school", "office", "stationery", "desk", "notebook", "pen", "pencil", "printer", "folder", "binder"},
+    "sports_outdoor": {"sports", "football", "soccer", "basketball", "cricket", "badminton", "tennis", "volleyball", "ball", "bat", "racket", "gym", "training", "outdoor", "fitness"},
+    "baby_kids": {"baby", "infant", "toddler", "newborn", "stroller", "diaper", "feeding", "bottle", "nursery", "pacifier", "wipes", "kids"},
+    "fashion_accessories": {"watch", "jewelry", "fashion", "bag", "wallet", "accessory", "shoe", "sneaker", "belt", "travel"},
     "gift_lifestyle": {"gift", "premium", "luxury", "signature", "lifestyle"},
 }
 
@@ -82,6 +91,7 @@ def _parse_budget_value(project_budget: float | str | None) -> float | None:
 class DescriptionAnalysis:
     category: str
     semantic_category: str
+    product_type: str
     target_segment: str
     features: list[str]
     positioning: str
@@ -105,7 +115,7 @@ class ComparisonModeAnalyzer:
             config=config,
             target_product=target_product,
         )
-        frame = self._build_frame(product_pool, config=config)
+        frame = self._build_frame(product_pool, config=config, analysis=analysis)
         if frame.empty:
             return {
                 "mode_used": mode,
@@ -145,9 +155,10 @@ class ComparisonModeAnalyzer:
         comparable_sort = ["fit_score", "market_score"]
         if mode == "brutal":
             comparable_source = frame
-            comparable_sort = ["market_score", "organic_discovery_score", "quality_score"]
+            comparable_sort = ["fit_score", "market_score", "organic_discovery_score"]
         comparable_products = (
             comparable_source.sort_values(comparable_sort, ascending=False)
+            .drop_duplicates(subset=["product_name", "brand_name", "source_dataset"], keep="first")
             .head(5)["product_name"]
             .astype(str)
             .tolist()
@@ -175,7 +186,7 @@ class ComparisonModeAnalyzer:
             "comparable_count": int(comparison_frame.shape[0]),
         }
 
-    def _build_frame(self, product_pool: pd.DataFrame, *, config: SimulationConfig) -> pd.DataFrame:
+    def _build_frame(self, product_pool: pd.DataFrame, *, config: SimulationConfig, analysis: DescriptionAnalysis) -> pd.DataFrame:
         if product_pool.empty:
             return pd.DataFrame()
         frame = product_pool.copy()
@@ -196,14 +207,57 @@ class ComparisonModeAnalyzer:
             + frame["shipping_score"].astype(float) * 0.06
         ).clip(0.05, 0.99)
         frame["price_fit"] = (1 - np.abs(frame["effective_price"] - effective_price) / max(effective_price, 1.0)).clip(-1.0, 1.0)
-        frame["semantic_category"] = [
-            _semantic_category(
-                _tokenize(f"{row.get('category', '')} {row.get('product_name', '')}"),
-                fallback=str(row.get("category", "general")),
-            )
-            for _, row in frame.iterrows()
-        ]
-        frame["fit_score"] = frame["market_score"].astype(float)
+        if "semantic_category" in frame.columns:
+            frame["semantic_category"] = frame["semantic_category"].fillna("general").astype(str)
+        else:
+            frame["semantic_category"] = [
+                _semantic_category(
+                    _tokenize(f"{row.get('category', '')} {row.get('product_name', '')}"),
+                    fallback=str(row.get("category", "general")),
+                )
+                for _, row in frame.iterrows()
+            ]
+        frame["category_key"] = frame.apply(
+            lambda row: normalize_product_category(
+                product_name=str(row.get("product_name", "")),
+                raw_category=str(row.get("raw_category", row.get("category", ""))),
+            ),
+            axis=1,
+        )
+        frame["category_family"] = frame["semantic_category"].astype(str).apply(semantic_category_family)
+        frame["product_type"] = frame.apply(
+            lambda row: infer_product_type(
+                product_name=str(row.get("product_name", "")),
+                raw_category=str(row.get("raw_category", row.get("category", ""))),
+                semantic_category=str(row.get("semantic_category", "general")),
+            ),
+            axis=1,
+        )
+        target_tags = expand_product_intent_tags(
+            product_name=f"{config.product_name} {config.project_description or ''}",
+            raw_category=config.project_description,
+            semantic_category=analysis.semantic_category,
+        )
+        frame["intent_overlap"] = frame.apply(
+            lambda row: len(
+                target_tags.intersection(
+                    expand_product_intent_tags(
+                        product_name=str(row.get("product_name", "")),
+                        raw_category=str(row.get("raw_category", row.get("category", ""))),
+                        semantic_category=str(row.get("semantic_category", "general")),
+                    )
+                )
+            ) / max(min(len(target_tags), 12), 1),
+            axis=1,
+        )
+        frame["product_type_match"] = frame["product_type"].astype(str).eq(analysis.product_type).astype(float)
+        frame["fit_score"] = (
+            frame["market_score"].astype(float) * 0.3
+            + frame["price_fit"].astype(float) * 0.18
+            + frame["semantic_category"].astype(str).eq(analysis.semantic_category).astype(float) * 0.2
+            + frame["product_type_match"].astype(float) * 0.22
+            + frame["intent_overlap"].astype(float) * 0.1
+        )
         return frame
 
     def _analyze_description(
@@ -268,10 +322,20 @@ class ComparisonModeAnalyzer:
             budget_scale = "medium"
 
         category = str(target_product.get("category", "general"))
-        semantic_category = _semantic_category(tokens, fallback=category)
-        return DescriptionAnalysis(
-            category=category,
+        normalized_category = normalize_product_category(
+            product_name=config.product_name,
+            raw_category=f"{description} {category}",
+        )
+        semantic_category = str(target_product.get("semantic_category") or _semantic_category(tokens, fallback=normalized_category))
+        product_type = infer_product_type(
+            product_name=f"{config.product_name} {description}",
+            raw_category=f"{description} {category}",
             semantic_category=semantic_category,
+        )
+        return DescriptionAnalysis(
+            category=normalized_category,
+            semantic_category=semantic_category,
+            product_type=product_type,
             target_segment=target_segment,
             features=features,
             positioning=positioning,
@@ -295,11 +359,16 @@ class ComparisonModeAnalyzer:
         )
         filtered = frame.loc[
             (frame["semantic_category"].astype(str) == analysis.semantic_category)
-            | (frame["category"].astype(str) == analysis.category)
+            | (frame["category_key"].astype(str) == analysis.category)
+            | (frame["product_type"].astype(str) == analysis.product_type)
             | name_match
         ].copy()
         if filtered.empty:
             filtered = frame.copy()
+
+        exact_type_filtered = filtered.loc[filtered["product_type"].astype(str) == analysis.product_type].copy()
+        if exact_type_filtered.shape[0] >= 3:
+            filtered = exact_type_filtered
 
         if analysis.positioning == "premium":
             filtered = filtered.loc[filtered["variant_tier"].astype(str).isin(["core", "premium"])].copy()
@@ -340,15 +409,29 @@ class ComparisonModeAnalyzer:
             if not budget_filtered.empty:
                 filtered = budget_filtered
 
+        semantic_match = filtered["semantic_category"].astype(str).apply(
+            lambda value: semantic_similarity(analysis.semantic_category, str(value))
+        )
+        family_match = filtered["category_family"].astype(str).eq(
+            semantic_category_family(analysis.semantic_category)
+        ).astype(float)
+        product_type_match = filtered["product_type"].astype(str).eq(analysis.product_type).astype(float)
         filtered["fit_score"] = (
             filtered["price_fit"].astype(float) * 0.28
-            + (filtered["category"].astype(str) == analysis.category).astype(float) * 0.22
-            + (filtered["semantic_category"].astype(str) == analysis.semantic_category).astype(float) * 0.18
-            + filtered.get(f"{analysis.target_segment}_affinity", pd.Series(0.33, index=filtered.index)).astype(float) * 0.18
+            + filtered["category_key"].astype(str).eq(analysis.category).astype(float) * 0.2
+            + semantic_match.astype(float) * 0.12
+            + product_type_match.astype(float) * 0.24
+            + filtered["intent_overlap"].astype(float) * 0.12
+            + family_match.astype(float) * 0.04
+            + filtered.get(f"{analysis.target_segment}_affinity", pd.Series(0.33, index=filtered.index)).astype(float) * 0.16
             + (filtered["variant_tier"].astype(str) == analysis.positioning).astype(float) * 0.12
             + filtered["market_score"].astype(float) * 0.12
         )
-        return filtered.sort_values(["fit_score", "market_score"], ascending=False).head(18)
+        return (
+            filtered.sort_values(["fit_score", "market_score"], ascending=False)
+            .drop_duplicates(subset=["product_name", "brand_name", "source_dataset"], keep="first")
+            .head(18)
+        )
 
     def _ensure_comparison_frame(self, frame: pd.DataFrame, fallback: pd.DataFrame) -> pd.DataFrame:
         if not frame.empty:

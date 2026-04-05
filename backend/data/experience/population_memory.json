@@ -60,8 +60,8 @@
     "price:b2|discount:b2|hype:b2|season:b4": 4.92,
     "price:b2|discount:b1|hype:b1|season:b4": -6.0,
     "price:b4|discount:b2|hype:b0|season:b3": -1.56,
-    "price:b4|discount:b2|hype:b2|season:b3": -1.2,
-    "price:b4|discount:b1|hype:b0|season:b3": -3.12,
+    "price:b4|discount:b2|hype:b2|season:b3": -1.32,
+    "price:b4|discount:b1|hype:b0|season:b3": -3.6,
     "price:b3|discount:b1|hype:b1|season:b4": -6.0,
     "price:b3|discount:b1|hype:b0|season:b4": -6.0,
     "price:b3|discount:b1|hype:b0|season:b3": -6.0,
@@ -86,7 +86,9 @@
     "price:b0|discount:b1|hype:b0|season:b4": 1.9,
     "price:b3|discount:b1|hype:b2|season:b4": -3.68,
     "price:b3|discount:b2|hype:b1|season:b3": -1.36,
-    "price:b0|discount:b0|hype:b0|season:b4": -2.4
+    "price:b0|discount:b0|hype:b0|season:b4": -2.4,
+    "price:b0|discount:b0|hype:b1|season:b2": -6.0,
+    "price:b0|discount:b0|hype:b0|season:b2": -6.0
   },
   "premium": {
     "price:b2|discount:b2|hype:b1|season:b3": -6.0,
@@ -135,7 +137,7 @@
     "price:b2|discount:b1|hype:b0|season:b2": -6.0,
     "price:b0|discount:b2|hype:b1|season:b3": -5.8,
     "price:b0|discount:b2|hype:b2|season:b3": 8.0,
-    "price:b4|discount:b2|hype:b2|season:b4": -6.0,
+    "price:b4|discount:b2|hype:b2|season:b4": -5.76,
     "price:b0|discount:b1|hype:b1|season:b3": -6.0,
     "price:b0|discount:b2|hype:b0|season:b2": 1.08,
     "price:b2|discount:b1|hype:b2|season:b2": 0.78,
@@ -147,7 +149,7 @@
     "price:b2|discount:b2|hype:b2|season:b4": 2.52,
     "price:b2|discount:b1|hype:b1|season:b4": -6.0,
     "price:b4|discount:b2|hype:b0|season:b3": -6.0,
-    "price:b4|discount:b2|hype:b2|season:b3": -2.4,
+    "price:b4|discount:b2|hype:b2|season:b3": -2.88,
     "price:b3|discount:b1|hype:b1|season:b4": -6.0,
     "price:b3|discount:b1|hype:b0|season:b4": -6.0,
     "price:b3|discount:b1|hype:b0|season:b3": -6.0,
@@ -160,7 +162,7 @@
     "price:b0|discount:b1|hype:b1|season:b2": -6.0,
     "price:b0|discount:b1|hype:b1|season:b4": -6.0,
     "price:b0|discount:b1|hype:b2|season:b4": 8.0,
-    "price:b0|discount:b0|hype:b1|season:b3": -2.78,
+    "price:b0|discount:b0|hype:b1|season:b3": -6.0,
     "price:b0|discount:b0|hype:b0|season:b3": -6.0,
     "price:b2|discount:b1|hype:b2|season:b4": -6.0,
     "price:b2|discount:b1|hype:b0|season:b4": -6.0,
@@ -172,7 +174,9 @@
     "price:b3|discount:b2|hype:b1|season:b3": -0.92,
     "price:b0|discount:b0|hype:b0|season:b4": -1.2,
     "price:b0|discount:b2|hype:b1|season:b2": -2.2,
-    "price:b0|discount:b2|hype:b1|season:b4": 1.8
+    "price:b0|discount:b2|hype:b1|season:b4": 1.8,
+    "price:b0|discount:b0|hype:b1|season:b2": -6.0,
+    "price:b0|discount:b0|hype:b0|season:b2": -5.72
   },
   "impulsive": {
     "price:b2|discount:b2|hype:b1|season:b3": -6.0,
@@ -191,7 +195,7 @@
     "price:b2|discount:b0|hype:b2|season:b3": 1.9,
     "price:b2|discount:b0|hype:b1|season:b2": 0.56,
     "price:b4|discount:b0|hype:b1|season:b3": 8.0,
-    "price:b4|discount:b1|hype:b1|season:b3": -3.36,
+    "price:b4|discount:b1|hype:b1|season:b3": -3.96,
     "price:b4|discount:b0|hype:b1|season:b2": 0.06,
     "price:b4|discount:b0|hype:b0|season:b2": -0.36,
     "price:b2|discount:b1|hype:b1|season:b1": -6.0,
@@ -223,7 +227,7 @@
     "price:b0|discount:b2|hype:b2|season:b3": 8.0,
     "price:b0|discount:b1|hype:b1|season:b3": -6.0,
     "price:b4|discount:b2|hype:b2|season:b4": -6.0,
-    "price:b4|discount:b1|hype:b0|season:b3": -3.4,
+    "price:b4|discount:b1|hype:b0|season:b3": -3.64,
     "price:b0|discount:b2|hype:b0|season:b3": 3.14,
     "price:b2|discount:b1|hype:b2|season:b2": -0.42,
     "price:b1|discount:b2|hype:b1|season:b2": 8.0,
@@ -258,6 +262,9 @@
     "price:b3|discount:b2|hype:b1|season:b3": -2.16,
     "price:b0|discount:b0|hype:b0|season:b4": -1.92,
     "price:b0|discount:b0|hype:b1|season:b4": -0.72,
-    "price:b0|discount:b2|hype:b1|season:b4": -6.0
+    "price:b0|discount:b2|hype:b1|season:b4": -6.0,
+    "price:b0|discount:b0|hype:b1|season:b2": -6.0,
+    "price:b0|discount:b0|hype:b0|season:b2": -5.0,
+    "price:b4|discount:b2|hype:b2|season:b3": -0.12
   }
 }

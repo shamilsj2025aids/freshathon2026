@@ -24,6 +24,9 @@ PRODUCT_CATEGORIES = np.array(
         "beauty_personal_care",
         "essentials",
         "fashion_accessories",
+        "sports_outdoor",
+        "office_school",
+        "baby_kids",
         "general",
     ]
 )
@@ -33,17 +36,20 @@ CATEGORY_PRICE_ANCHORS = {
     "beauty_personal_care": 72.0,
     "essentials": 34.0,
     "fashion_accessories": 118.0,
+    "sports_outdoor": 78.0,
+    "office_school": 36.0,
+    "baby_kids": 92.0,
     "general": 138.0,
 }
 SCENARIO_CATEGORY_WEIGHTS: dict[str, tuple[float, ...]] = {
-    "launch_hype": (0.34, 0.14, 0.12, 0.06, 0.24, 0.1),
-    "flash_sale": (0.14, 0.1, 0.18, 0.28, 0.2, 0.1),
-    "premium_drop": (0.45, 0.12, 0.08, 0.02, 0.23, 0.1),
-    "scarcity_event": (0.28, 0.14, 0.16, 0.08, 0.22, 0.12),
-    "social_proof_spike": (0.18, 0.08, 0.22, 0.08, 0.3, 0.14),
-    "utility_baseline": (0.06, 0.22, 0.18, 0.32, 0.08, 0.14),
-    "competitor_pressure": (0.24, 0.18, 0.12, 0.12, 0.2, 0.14),
-    "late_adopter_recovery": (0.22, 0.2, 0.12, 0.12, 0.18, 0.16),
+    "launch_hype": (0.28, 0.12, 0.12, 0.06, 0.18, 0.08, 0.05, 0.05, 0.06),
+    "flash_sale": (0.12, 0.1, 0.14, 0.22, 0.16, 0.08, 0.08, 0.04, 0.06),
+    "premium_drop": (0.38, 0.1, 0.08, 0.02, 0.18, 0.08, 0.06, 0.04, 0.06),
+    "scarcity_event": (0.24, 0.12, 0.12, 0.06, 0.18, 0.12, 0.06, 0.04, 0.06),
+    "social_proof_spike": (0.16, 0.08, 0.18, 0.06, 0.24, 0.12, 0.06, 0.04, 0.06),
+    "utility_baseline": (0.06, 0.18, 0.12, 0.22, 0.08, 0.1, 0.14, 0.06, 0.04),
+    "competitor_pressure": (0.22, 0.14, 0.1, 0.1, 0.16, 0.08, 0.08, 0.04, 0.08),
+    "late_adopter_recovery": (0.18, 0.16, 0.12, 0.1, 0.14, 0.12, 0.08, 0.04, 0.06),
 }
 
 
@@ -96,17 +102,17 @@ def _category_fit(customer_types: np.ndarray, categories: np.ndarray) -> np.ndar
     budget_fit = np.where(
         np.isin(categories, ["essentials", "home_living", "general"]),
         0.08,
-        np.where(categories == "electronics", -0.05, 0.0),
+        np.where(categories == "electronics", -0.05, np.where(categories == "office_school", 0.06, np.where(categories == "baby_kids", 0.05, 0.0))),
     )
     premium_fit = np.where(
         np.isin(categories, ["electronics", "fashion_accessories"]),
         0.09,
-        np.where(categories == "essentials", -0.05, 0.0),
+        np.where(categories == "essentials", -0.05, np.where(categories == "sports_outdoor", 0.04, 0.0)),
     )
     impulsive_fit = np.where(
         np.isin(categories, ["fashion_accessories", "beauty_personal_care"]),
         0.1,
-        np.where(categories == "home_living", -0.03, 0.0),
+        np.where(categories == "home_living", -0.03, np.where(categories == "sports_outdoor", 0.06, np.where(categories == "office_school", -0.02, 0.0))),
     )
     return np.select(
         [customer_families == "budget", customer_families == "premium", customer_families == "impulsive"],

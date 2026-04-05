@@ -48,6 +48,9 @@ const defaultConfig: SimulationConfig = {
   volatility: 0.08,
   product_name: 'Nebula Core',
   start_month: 3,
+  mode: 'brutal',
+  project_description: '',
+  project_budget: null,
 };
 
 const sectionMotion = {
@@ -66,6 +69,123 @@ const RoomLoadState = ({ label }: { label: string }) => (
     </p>
   </div>
 );
+
+type LooseRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is LooseRecord => typeof value === 'object' && value !== null;
+
+const normalizeDailyMetrics = (dailyMetrics: unknown): SimulationResult['daily_metrics'] =>
+  Array.isArray(dailyMetrics)
+    ? dailyMetrics.map((metric, index) => {
+        if (!isRecord(metric)) {
+          return {
+            day: index + 1,
+            buyers: 0,
+            waiting: 0,
+            leaving: 0,
+            revenue: 0,
+            conversion_rate: 0,
+            average_satisfaction: 0,
+            social_proof: 0,
+            missed_hits: 0,
+          };
+        }
+
+        const dayValue = Number(metric.day ?? metric.day_index ?? index + 1);
+
+        return {
+          ...metric,
+          day: Number.isFinite(dayValue) && dayValue > 0 ? dayValue : index + 1,
+          buyers: Number(metric.buyers ?? 0),
+          waiting: Number(metric.waiting ?? 0),
+          leaving: Number(metric.leaving ?? 0),
+          revenue: Number(metric.revenue ?? 0),
+          conversion_rate: Number(metric.conversion_rate ?? 0),
+          average_satisfaction: Number(metric.average_satisfaction ?? 0),
+          social_proof: Number(metric.social_proof ?? 0),
+          missed_hits: Number(metric.missed_hits ?? 0),
+        };
+      })
+    : [];
+
+const normalizeSimulationResult = (payload: unknown): SimulationResult => {
+  const record = isRecord(payload) ? payload : {};
+  const configRecord = isRecord(record.config) ? record.config : {};
+  const summaryRecord = isRecord(record.summary) ? record.summary : {};
+  const marketSummaryRecord = isRecord(record.market_summary) ? record.market_summary : {};
+  const modelMetricsRecord = isRecord(record.model_metrics) ? record.model_metrics : {};
+  const learningSummaryRecord = isRecord(record.learning_summary) ? record.learning_summary : {};
+  const modeAnalysisRecord =
+    isRecord(record.mode_analysis) && Object.keys(record.mode_analysis).length ? record.mode_analysis : undefined;
+  const competitorAnalysisRecord =
+    isRecord(record.competitor_analysis) && Object.keys(record.competitor_analysis).length
+      ? record.competitor_analysis
+      : undefined;
+  const agentSnapshots = Array.isArray(record.agent_snapshots)
+    ? record.agent_snapshots
+    : Array.isArray(record.agent_highlights)
+      ? record.agent_highlights
+      : [];
+
+  return {
+    run_id:
+      typeof record.run_id === 'string'
+        ? record.run_id
+        : typeof record.id === 'string'
+          ? record.id
+          : '',
+    config: {
+      ...defaultConfig,
+      ...(configRecord as Partial<SimulationConfig>),
+    },
+    summary: {
+      total_buyers: Number(summaryRecord.total_buyers ?? 0),
+      total_waiting: Number(summaryRecord.total_waiting ?? 0),
+      total_leaving: Number(summaryRecord.total_leaving ?? 0),
+      total_revenue: Number(summaryRecord.total_revenue ?? 0),
+      conversion_rate: Number(summaryRecord.conversion_rate ?? 0),
+    },
+    daily_metrics: normalizeDailyMetrics(record.daily_metrics),
+    agent_snapshots: agentSnapshots as SimulationResult['agent_snapshots'],
+    model_metrics: modelMetricsRecord as ModelInfo,
+    market_summary: {
+      product_name:
+        typeof marketSummaryRecord.product_name === 'string'
+          ? marketSummaryRecord.product_name
+          : typeof configRecord.product_name === 'string'
+            ? configRecord.product_name
+            : defaultConfig.product_name,
+      unique_buyers: Number(marketSummaryRecord.unique_buyers ?? 0),
+      market_hit_days: Number(marketSummaryRecord.market_hit_days ?? 0),
+      average_final_satisfaction: Number(marketSummaryRecord.average_final_satisfaction ?? 0),
+      repeat_buyers: Number(marketSummaryRecord.repeat_buyers ?? 0),
+      ...(marketSummaryRecord as Partial<SimulationResult['market_summary']>),
+    } as SimulationResult['market_summary'],
+    learning_summary: learningSummaryRecord as SimulationResult['learning_summary'],
+    mode_analysis: modeAnalysisRecord as SimulationResult['mode_analysis'],
+    competitor_analysis: competitorAnalysisRecord as SimulationResult['competitor_analysis'],
+    realism_validation: isRecord(record.realism_validation)
+      ? (record.realism_validation as unknown as SimulationResult['realism_validation'])
+      : undefined,
+  };
+};
+
+const buildSimulationPayload = (config: SimulationConfig): SimulationConfig => {
+  const activeMode = config.mode ?? 'brutal';
+  const trimmedDescription = typeof config.project_description === 'string' ? config.project_description.trim() : '';
+
+  return {
+    ...config,
+    mode: activeMode,
+    project_description: trimmedDescription || null,
+    project_budget:
+      activeMode === 'skill_matched'
+        ? config.project_budget === '' || config.project_budget == null
+          ? null
+          : Number(config.project_budget)
+        : null,
+  };
+};
 
 type DashboardProps = {
   guestMode?: boolean;
@@ -121,7 +241,7 @@ export const Dashboard = ({
   }, [result]);
 
   const selectedAgent = useMemo(() => {
-    if (!result?.agent_snapshots.length) {
+    if (!result?.agent_snapshots?.length) {
       return null;
     }
 
@@ -140,7 +260,7 @@ export const Dashboard = ({
             ? `${result.summary.total_buyers} buyers`
             : 'Awaiting run',
         hint:
-          result?.daily_metrics.length
+          result?.daily_metrics?.length
             ? `${result.daily_metrics.length} daily frames with the full control surface preserved.`
             : 'Every existing control, metric, chart, and agent explanation stays mounted here.',
         icon: BrainCircuit,
@@ -192,23 +312,17 @@ export const Dashboard = ({
         ? 'Mars keeps the strategist focused on the current run, conversation memory, and competitor exploit analysis without remounting the active simulation.'
         : 'Earth keeps the live ML engine intact with every existing control, output, chart, table, and reasoning surface still wired to the same backend.';
 
-  const agentActionSummary = useMemo(() => {
-    const snapshots = result?.agent_snapshots ?? [];
+  const runActionSummary = useMemo(
+    () => ({
+      buy: Number(result?.summary.total_buyers ?? 0),
+      wait: Number(result?.summary.total_waiting ?? 0),
+      leave: Number(result?.summary.total_leaving ?? 0),
+    }),
+    [result],
+  );
 
-    return snapshots.reduce(
-      (summary, agent) => {
-        if (agent.last_action === 'buy') {
-          summary.buy += 1;
-        } else if (agent.last_action === 'wait') {
-          summary.wait += 1;
-        } else if (agent.last_action === 'leave') {
-          summary.leave += 1;
-        }
-        return summary;
-      },
-      { buy: 0, wait: 0, leave: 0 },
-    );
-  }, [result]);
+  const activeMode = (result?.config.mode ?? config.mode ?? 'brutal') as SimulationConfig['mode'];
+  const modeAnalysis = result?.mode_analysis;
 
   if (!user && !guestMode) {
     return null;
@@ -222,7 +336,9 @@ export const Dashboard = ({
     setRunning(true);
     setError(null);
     try {
-      const nextResult = await apiClient.post<SimulationResult>('/simulation/run', config, !guestMode);
+      const nextResult = normalizeSimulationResult(
+        await apiClient.post<SimulationResult>('/simulation/run', buildSimulationPayload(config), !guestMode),
+      );
       startTransition(() => {
         setResult(nextResult);
         setModelInfo(nextResult.model_metrics);
@@ -264,7 +380,9 @@ export const Dashboard = ({
     setLoadingRunId(runId);
     setError(null);
     try {
-      const selectedRun = await apiClient.get<SimulationResult>(`/simulation/runs/${runId}`);
+      const selectedRun = normalizeSimulationResult(
+        await apiClient.get<SimulationResult>(`/simulation/runs/${runId}`),
+      );
       startTransition(() => {
         setResult(selectedRun);
         setConfig(selectedRun.config);
@@ -316,6 +434,9 @@ export const Dashboard = ({
                   {result
                     ? `${result.market_summary.unique_buyers} unique buyers in the active run`
                     : 'System core is ready for the first market run'}
+                </div>
+                <div className="glass-chip">
+                  {activeMode === 'skill_matched' ? 'Skill Matched mode active' : 'Brutal mode active'}
                 </div>
                 <div className="glass-chip">
                   {modelInfo?.behavior_model_enabled ? 'Real behavior layer online' : 'Synthetic layer online'}
@@ -712,18 +833,18 @@ export const Dashboard = ({
                   <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                     <div className="glass-card rounded-[1.5rem] p-4">
                       <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Buy</p>
-                      <p className="mt-3 text-2xl font-semibold text-emerald-200">{agentActionSummary.buy}</p>
-                      <p className="mt-2 text-sm text-white/48">Agents who converted in the current run.</p>
+                      <p className="mt-3 text-2xl font-semibold text-emerald-200">{runActionSummary.buy}</p>
+                      <p className="mt-2 text-sm text-white/48">Buy decisions logged across the full run.</p>
                     </div>
                     <div className="glass-card rounded-[1.5rem] p-4">
                       <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Wait</p>
-                      <p className="mt-3 text-2xl font-semibold text-white">{agentActionSummary.wait}</p>
-                      <p className="mt-2 text-sm text-white/48">Agents who stayed undecided for now.</p>
+                      <p className="mt-3 text-2xl font-semibold text-white">{runActionSummary.wait}</p>
+                      <p className="mt-2 text-sm text-white/48">Wait decisions recorded across all daily frames.</p>
                     </div>
                     <div className="glass-card rounded-[1.5rem] p-4">
                       <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Leave</p>
-                      <p className="mt-3 text-2xl font-semibold text-rose-200">{agentActionSummary.leave}</p>
-                      <p className="mt-2 text-sm text-white/48">Agents who rejected the offer in this frame.</p>
+                      <p className="mt-3 text-2xl font-semibold text-rose-200">{runActionSummary.leave}</p>
+                      <p className="mt-2 text-sm text-white/48">Leave decisions recorded across all daily frames.</p>
                     </div>
                     <div className="glass-card rounded-[1.5rem] p-4">
                       <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Reasoning panel</p>
@@ -746,6 +867,82 @@ export const Dashboard = ({
                       </p>
                     </div>
                   </div>
+                </div>
+
+                <div className="glass-panel rounded-[2rem] p-6">
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Mode intelligence</p>
+                      <h3 className="mt-3 text-2xl font-semibold text-white">
+                        {activeMode === 'skill_matched'
+                          ? 'Skill Matched mode is focusing the market around comparable competitors'
+                          : 'Brutal mode is running the broad market simulation path'}
+                      </h3>
+                      <p className="mt-4 max-w-3xl text-sm leading-7 text-white/56">
+                        {activeMode === 'skill_matched'
+                          ? 'In Skill Matched mode, the frontend now sends your product description in every run and your product budget when provided, so the backend can compare you against companies closer to your size and segment.'
+                          : 'In Brutal mode, the ML engine behaves normally and runs against the wider competitive landscape without budget-based filtering.'}
+                      </p>
+                    </div>
+
+                    <div className="glass-chip">
+                      {activeMode === 'skill_matched' ? 'Filtered competitor framing' : 'Wide-market framing'}
+                    </div>
+                  </div>
+
+                  {modeAnalysis ? (
+                    <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                      <div className="glass-card rounded-[1.5rem] p-4">
+                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Mode used</p>
+                        <p className="mt-3 text-2xl font-semibold text-white">
+                          {String(modeAnalysis.mode_used).replace(/_/g, ' ')}
+                        </p>
+                      </div>
+                      <div className="glass-card rounded-[1.5rem] p-4">
+                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Success probability</p>
+                        <p className="mt-3 text-2xl font-semibold text-white">
+                          {formatPercent(modeAnalysis.success_probability ?? 0)}
+                        </p>
+                      </div>
+                      <div className="glass-card rounded-[1.5rem] p-4">
+                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Competition level</p>
+                        <p className="mt-3 text-2xl font-semibold text-white">{modeAnalysis.competition_level ?? 'Unknown'}</p>
+                      </div>
+                      <div className="glass-card rounded-[1.5rem] p-4">
+                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Comparable set</p>
+                        <p className="mt-3 text-2xl font-semibold text-white">{modeAnalysis.comparable_count ?? modeAnalysis.comparable_products?.length ?? 0}</p>
+                        <p className="mt-2 text-sm text-white/48">
+                          {modeAnalysis.budget_scale
+                            ? `Budget scale: ${modeAnalysis.budget_scale}`
+                            : 'Comparable products found by mode analysis.'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {modeAnalysis?.comparable_products?.length ? (
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                      {modeAnalysis.comparable_products.slice(0, 6).map((product) => (
+                        <div key={product} className="glass-card rounded-[1.4rem] p-4">
+                          <p className="text-sm font-medium text-white">{product}</p>
+                          <p className="mt-2 text-sm text-white/48">
+                            Comparable competitor surfaced by the backend for this mode.
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {modeAnalysis?.insights?.length ? (
+                    <div className="mt-6 grid gap-3">
+                      {modeAnalysis.insights.slice(0, 4).map((insight, index) => (
+                        <div key={`${insight}-${index}`} className="glass-card rounded-[1.4rem] p-4">
+                          <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/34">Mode insight {index + 1}</p>
+                          <p className="mt-2 text-sm leading-7 text-white/62">{insight}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2">

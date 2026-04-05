@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pandas as pd
 
 from market_engine.customer_types import normalize_customer_type
 
-FEATURE_VERSION = 6
+FEATURE_VERSION = 7
 FEATURE_COLUMNS = [
     "price",
     "discount",
@@ -100,53 +101,280 @@ TYPE_DEFAULTS: dict[str, dict[str, float]] = {
 
 CATEGORY_DEFAULTS: dict[str, dict[str, float]] = {
     "electronics": {
-        "review_score": 0.68,
-        "brand_trust_score": 0.66,
-        "shipping_days": 3.2,
-        "shipping_cost_ratio": 0.022,
-        "consideration_friction": 0.09,
-        "high_ticket_threshold": 430.0,
+        "review_score": 0.71,
+        "brand_trust_score": 0.69,
+        "shipping_days": 3.0,
+        "shipping_cost_ratio": 0.021,
+        "consideration_friction": 0.1,
+        "high_ticket_threshold": 410.0,
     },
     "home_living": {
-        "review_score": 0.62,
-        "brand_trust_score": 0.6,
-        "shipping_days": 4.8,
-        "shipping_cost_ratio": 0.052,
+        "review_score": 0.65,
+        "brand_trust_score": 0.62,
+        "shipping_days": 4.3,
+        "shipping_cost_ratio": 0.048,
         "consideration_friction": 0.08,
-        "high_ticket_threshold": 240.0,
+        "high_ticket_threshold": 220.0,
     },
     "beauty_personal_care": {
-        "review_score": 0.64,
-        "brand_trust_score": 0.61,
-        "shipping_days": 2.6,
-        "shipping_cost_ratio": 0.035,
+        "review_score": 0.68,
+        "brand_trust_score": 0.64,
+        "shipping_days": 2.4,
+        "shipping_cost_ratio": 0.03,
         "consideration_friction": 0.03,
-        "high_ticket_threshold": 120.0,
+        "high_ticket_threshold": 105.0,
     },
     "essentials": {
-        "review_score": 0.58,
-        "brand_trust_score": 0.57,
-        "shipping_days": 2.1,
-        "shipping_cost_ratio": 0.028,
+        "review_score": 0.61,
+        "brand_trust_score": 0.58,
+        "shipping_days": 2.0,
+        "shipping_cost_ratio": 0.024,
         "consideration_friction": 0.02,
-        "high_ticket_threshold": 80.0,
+        "high_ticket_threshold": 72.0,
     },
     "fashion_accessories": {
-        "review_score": 0.63,
-        "brand_trust_score": 0.6,
-        "shipping_days": 3.0,
+        "review_score": 0.65,
+        "brand_trust_score": 0.62,
+        "shipping_days": 2.8,
         "shipping_cost_ratio": 0.032,
+        "consideration_friction": 0.055,
+        "high_ticket_threshold": 155.0,
+    },
+    "sports_outdoor": {
+        "review_score": 0.64,
+        "brand_trust_score": 0.6,
+        "shipping_days": 3.1,
+        "shipping_cost_ratio": 0.031,
         "consideration_friction": 0.05,
+        "high_ticket_threshold": 145.0,
+    },
+    "office_school": {
+        "review_score": 0.66,
+        "brand_trust_score": 0.63,
+        "shipping_days": 2.6,
+        "shipping_cost_ratio": 0.024,
+        "consideration_friction": 0.03,
+        "high_ticket_threshold": 115.0,
+    },
+    "baby_kids": {
+        "review_score": 0.7,
+        "brand_trust_score": 0.68,
+        "shipping_days": 2.9,
+        "shipping_cost_ratio": 0.029,
+        "consideration_friction": 0.07,
         "high_ticket_threshold": 170.0,
     },
     "general": {
-        "review_score": 0.6,
-        "brand_trust_score": 0.58,
+        "review_score": 0.59,
+        "brand_trust_score": 0.57,
         "shipping_days": 3.5,
         "shipping_cost_ratio": 0.04,
         "consideration_friction": 0.05,
         "high_ticket_threshold": 200.0,
     },
+}
+
+CATEGORY_ALIASES: dict[str, str] = {
+    "electronics_tech": "electronics",
+    "tech": "electronics",
+    "home_kitchen_living": "home_living",
+    "home": "home_living",
+    "home_kitchen": "home_living",
+    "beauty": "beauty_personal_care",
+    "essentials_daily_use": "essentials",
+    "daily_use": "essentials",
+    "sports": "sports_outdoor",
+    "outdoor": "sports_outdoor",
+    "sports_fitness": "sports_outdoor",
+    "office": "office_school",
+    "school": "office_school",
+    "office_setup": "office_school",
+    "study_office": "office_school",
+    "baby": "baby_kids",
+    "baby_parenting": "baby_kids",
+}
+
+CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "electronics": (
+        "macbook",
+        "laptop",
+        "tablet",
+        "phone",
+        "smartphone",
+        "iphone",
+        "galaxy",
+        "pixel",
+        "headphone",
+        "earbud",
+        "speaker",
+        "audio",
+        "tech",
+        "camera",
+        "gaming",
+        "monitor",
+        "keyboard",
+        "mouse",
+        "charger",
+        "adapter",
+        "computer",
+        "desktop",
+        "webcam",
+        "wearable",
+        "smartwatch",
+        "earphones",
+        "informatica",
+    ),
+    "home_living": (
+        "cama",
+        "mesa",
+        "banho",
+        "bed",
+        "blanket",
+        "comforter",
+        "towel",
+        "chair",
+        "sofa",
+        "table",
+        "furniture",
+        "kitchen",
+        "appliance",
+        "cooker",
+        "cookware",
+        "mixer",
+        "grinder",
+        "air fryer",
+        "living",
+        "home",
+        "decor",
+        "storage",
+        "organizer",
+        "bedsheet",
+        "bedding",
+    ),
+    "beauty_personal_care": (
+        "beauty",
+        "perfume",
+        "skincare",
+        "skin care",
+        "makeup",
+        "shampoo",
+        "serum",
+        "cream",
+        "soap",
+        "lotion",
+        "cleanser",
+        "wash",
+        "beleza",
+        "personal care",
+    ),
+    "essentials": (
+        "grocery",
+        "food",
+        "daily",
+        "essential",
+        "essentials",
+        "detergent",
+        "toothpaste",
+        "tea",
+        "coffee",
+        "snack",
+        "household",
+        "consumable",
+        "wipes",
+        "soap refill",
+    ),
+    "fashion_accessories": (
+        "fashion",
+        "shoe",
+        "sneaker",
+        "bag",
+        "wallet",
+        "belt",
+        "watch",
+        "jewelry",
+        "accessory",
+        "acessorios",
+        "wear",
+        "travel bag",
+        "backpack",
+        "duffel",
+        "luggage",
+    ),
+    "sports_outdoor": (
+        "football",
+        "soccer",
+        "basketball",
+        "cricket",
+        "badminton",
+        "tennis",
+        "volleyball",
+        "baseball",
+        "racket",
+        "racquet",
+        "bat",
+        "ball",
+        "goalkeeper",
+        "cleats",
+        "sports",
+        "outdoor",
+        "training",
+        "fitness",
+        "gym",
+        "yoga",
+        "dumbbell",
+        "workout",
+        "resistance",
+        "roller skating",
+        "skateboard",
+        "helmet",
+        "camping",
+        "hiking",
+        "hydration",
+    ),
+    "office_school": (
+        "office",
+        "school",
+        "study",
+        "student",
+        "stationery",
+        "notebook",
+        "pen",
+        "pencil",
+        "marker",
+        "highlighter",
+        "stapler",
+        "folder",
+        "binder",
+        "desk",
+        "printer",
+        "label",
+        "file",
+        "eraser",
+        "sharpener",
+        "paper",
+        "organizer",
+        "whiteboard",
+        "postage",
+    ),
+    "baby_kids": (
+        "baby",
+        "infant",
+        "toddler",
+        "newborn",
+        "diaper",
+        "feeding bottle",
+        "feeder",
+        "nursing",
+        "pacifier",
+        "stroller",
+        "crib",
+        "nursery",
+        "baby lotion",
+        "baby wash",
+        "wipes",
+        "pampers",
+        "parenting",
+    ),
 }
 
 
@@ -181,103 +409,138 @@ def _seasonal_multiplier_from_context(context_key: Any) -> float:
     return 1.0
 
 
-def normalize_product_category(*, product_name: str | None = None, raw_category: str | None = None) -> str:
-    lookup = [str(product_name or "").lower(), str(raw_category or "").lower()]
-    tokens = " ".join(lookup)
-    normalized = tokens.replace("-", " ").replace("_", " ")
+def _phrase_present(raw_text: str, phrase: str) -> bool:
+    pattern = rf"(^|[^a-z0-9]){re.escape(str(phrase).lower())}([^a-z0-9]|$)"
+    return bool(re.search(pattern, raw_text))
 
-    if any(
-        token in normalized
-        for token in (
-            "macbook",
-            "laptop",
-            "notebook",
-            "tablet",
-            "phone",
-            "smartphone",
-            "headphone",
-            "earbud",
-            "audio",
-            "tech",
-            "camera",
-            "gaming",
-            "monitor",
-            "keyboard",
-            "mouse",
-            "charger",
-            "informatica",
-        )
-    ):
-        return "electronics"
-    if any(
-        token in normalized
-        for token in (
-            "cama",
-            "mesa",
-            "banho",
-            "bed",
-            "blanket",
-            "chair",
-            "sofa",
-            "table",
-            "furniture",
-            "kitchen",
-            "appliance",
-            "cooker",
-            "mixer",
-            "grinder",
-            "living",
-            "home",
-        )
-    ):
-        return "home_living"
-    if any(
-        token in normalized
-        for token in (
-            "beauty",
-            "perfume",
-            "skincare",
-            "makeup",
-            "shampoo",
-            "cream",
-            "soap",
-            "lotion",
-            "wash",
-            "beleza",
-        )
-    ):
-        return "beauty_personal_care"
-    if any(
-        token in normalized
-        for token in (
-            "grocery",
-            "food",
-            "daily",
-            "essential",
+
+def _category_score(tokens: str, category: str) -> float:
+    score = 0.0
+    for keyword in CATEGORY_KEYWORDS.get(category, ()):
+        if _phrase_present(tokens, keyword):
+            score += 1.0 if " " not in keyword else 1.75
+    alias_hits = [
+        alias
+        for alias, mapped in CATEGORY_ALIASES.items()
+        if mapped == category and _phrase_present(tokens, alias.replace("_", " "))
+    ]
+    score += len(alias_hits) * 0.9
+    return score
+
+
+def normalize_product_category(*, product_name: str | None = None, raw_category: str | None = None) -> str:
+    normalized = " ".join([str(product_name or "").lower(), str(raw_category or "").lower()])
+    normalized = normalized.replace("-", " ").replace("_", " ")
+    raw_text = str(raw_category or "").lower().replace("-", " ").replace("_", " ").strip()
+    if not normalized.strip():
+        return "general"
+
+    structured_prefix_map = {
+        "electronics": "electronics",
+        "home": "home_living",
+        "beauty": "beauty_personal_care",
+        "essentials": "essentials",
+        "fashion": "fashion_accessories",
+        "sports": "sports_outdoor",
+        "office": "office_school",
+        "baby": "baby_kids",
+    }
+    if raw_text:
+        for prefix, mapped in structured_prefix_map.items():
+            if raw_text.startswith(f"{prefix} >") or raw_text == prefix:
+                return mapped
+
+    compact_normalized = normalized.strip()
+    if compact_normalized in CATEGORY_DEFAULTS:
+        return compact_normalized
+
+    for category in CATEGORY_DEFAULTS:
+        category_phrase = category.replace("_", " ")
+        if len(category_phrase.split()) > 1 and _phrase_present(normalized, category_phrase):
+            return category
+
+    for alias, mapped in CATEGORY_ALIASES.items():
+        alias_phrase = alias.replace("_", " ")
+        if len(alias_phrase.split()) > 1 and _phrase_present(normalized, alias_phrase):
+            return mapped
+
+    scores = {
+        category: _category_score(normalized, category)
+        for category in (
+            "electronics",
+            "home_living",
+            "beauty_personal_care",
             "essentials",
-            "detergent",
-            "toothpaste",
-            "tea",
-            "coffee",
-            "snack",
+            "fashion_accessories",
+            "sports_outdoor",
+            "office_school",
+            "baby_kids",
         )
-    ):
-        return "essentials"
-    if any(
-        token in normalized
-        for token in (
-            "fashion",
-            "shoe",
-            "sneaker",
-            "bag",
-            "watch",
-            "jewelry",
-            "accessory",
-            "acessorios",
-            "wear",
-        )
-    ):
-        return "fashion_accessories"
+    }
+
+    # Encourage clearer separation for the newly expanded hackathon categories.
+    if any(_phrase_present(normalized, keyword) for keyword in ("baby", "infant", "toddler")):
+        scores["baby_kids"] += 1.5
+    sports_item_keywords = (
+        "football",
+        "soccer",
+        "basketball",
+        "cricket",
+        "badminton",
+        "tennis",
+        "volleyball",
+        "baseball",
+        "racket",
+        "racquet",
+        "bat",
+        "ball",
+    )
+    office_product_keywords = (
+        "desk",
+        "pen",
+        "pencil",
+        "marker",
+        "stationery",
+        "notebook",
+        "printer",
+        "folder",
+        "binder",
+        "eraser",
+        "sharpener",
+        "whiteboard",
+        "label",
+        "paper",
+    )
+    if any(_phrase_present(normalized, keyword) for keyword in sports_item_keywords):
+        scores["sports_outdoor"] += 1.8
+        if not any(_phrase_present(normalized, keyword) for keyword in office_product_keywords):
+            scores["office_school"] -= 0.8
+    if any(_phrase_present(normalized, keyword) for keyword in ("office", "school", "stationery", "study", "desk")):
+        scores["office_school"] += 1.4
+    fashion_item_keywords = (
+        "wallet",
+        "cardholder",
+        "card holder",
+        "belt",
+        "watch",
+        "sunglasses",
+        "sun glasses",
+        "eyewear",
+        "jewelry",
+        "bracelet",
+        "necklace",
+        "ring",
+        "pendant",
+        "purse",
+    )
+    if any(_phrase_present(normalized, keyword) for keyword in fashion_item_keywords):
+        scores["fashion_accessories"] += 1.9
+        scores["essentials"] -= 0.8
+        scores["office_school"] -= 0.4
+
+    best_category = max(scores, key=scores.get)
+    if scores[best_category] >= 1.0:
+        return best_category
     return "general"
 
 

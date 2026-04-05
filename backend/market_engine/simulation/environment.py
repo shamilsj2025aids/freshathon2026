@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 from market_engine.data.category_priors import CategoryPriorRegistry
+from market_engine.models.base_features import normalize_product_category
 from market_engine.simulation.schemas import DailyMetrics, MarketState, SimulationConfig
 
 MONTH_BASELINE = {
@@ -29,9 +30,13 @@ class MarketEnvironment:
         self.rng = rng
         self.base_appeal = float(np.clip(config.market_temperature, 0.05, 1.0))
         self.category_registry = CategoryPriorRegistry()
-        self.product_profile = self._infer_product_profile(config.product_name)
+        self.product_profile = self._infer_product_profile(
+            config.product_name,
+            config.project_description,
+        )
 
     def build_state(self, day: int, previous_day: DailyMetrics | None) -> MarketState:
+        category_key = str(self.product_profile.get("category_key", "general"))
         month, day_of_month = self._calendar_position(day)
         season_name = self._season_name(month)
         seasonality = self._seasonality_components(month, day_of_month)
@@ -112,9 +117,65 @@ class MarketEnvironment:
             "calibrated": 1.0,
             "high": 1.16,
         }.get(str(self.config.price_elasticity_preset), 1.0)
-        competition_drag = 1 - (float(self.config.competition_intensity) * 0.12)
-        budget_drag = 0.86 if self.config.budget_constraint_enabled else 1.0
-        traffic_drag = {"cold": 0.9, "warm": 1.0, "retargeted": 1.08}.get(traffic_type, 0.92)
+        competition_drag = 1 - (
+            float(self.config.competition_intensity)
+            * {
+                "electronics": 0.1,
+                "home_living": 0.09,
+                "beauty_personal_care": 0.13,
+                "essentials": 0.08,
+                "fashion_accessories": 0.1,
+                "sports_outdoor": 0.08,
+                "office_school": 0.12,
+                "baby_kids": 0.09,
+            }.get(category_key, 0.1)
+        )
+        budget_drag = (
+            {
+                "electronics": 0.9,
+                "home_living": 0.92,
+                "beauty_personal_care": 0.9,
+                "essentials": 0.95,
+                "fashion_accessories": 0.92,
+                "sports_outdoor": 0.95,
+                "office_school": 0.9,
+                "baby_kids": 0.94,
+            }.get(category_key, 0.9)
+            if self.config.budget_constraint_enabled
+            else 1.0
+        )
+        traffic_drag = {
+            "cold": {
+                "electronics": 0.97,
+                "home_living": 0.98,
+                "beauty_personal_care": 0.93,
+                "essentials": 0.95,
+                "fashion_accessories": 0.93,
+                "sports_outdoor": 0.95,
+                "office_school": 0.95,
+                "baby_kids": 0.95,
+            },
+            "warm": {
+                "electronics": 1.0,
+                "home_living": 1.0,
+                "beauty_personal_care": 0.98,
+                "essentials": 1.02,
+                "fashion_accessories": 1.0,
+                "sports_outdoor": 1.02,
+                "office_school": 0.98,
+                "baby_kids": 1.01,
+            },
+            "retargeted": {
+                "electronics": 1.06,
+                "home_living": 1.06,
+                "beauty_personal_care": 1.02,
+                "essentials": 1.08,
+                "fashion_accessories": 1.04,
+                "sports_outdoor": 1.08,
+                "office_school": 1.02,
+                "baby_kids": 1.06,
+            },
+        }.get(traffic_type, {}).get(category_key, {"cold": 0.92, "warm": 1.0, "retargeted": 1.08}.get(traffic_type, 0.92))
         launch_decay = math.exp(
             -((day - 1) / max(1.2, 1.8 + (self.product_profile["launch_weight"] * 2.4)))
         )
@@ -133,7 +194,28 @@ class MarketEnvironment:
                 0.72,
             )
         )
-        discovery_intensity = float(np.clip(discovery_intensity * competition_drag * budget_drag * traffic_drag, 0.12, 0.62))
+        discovery_intensity = float(
+            np.clip(
+                (
+                    discovery_intensity
+                    + {
+                        "electronics": 0.03,
+                        "home_living": 0.03,
+                        "beauty_personal_care": -0.016,
+                        "essentials": 0.01,
+                        "fashion_accessories": 0.002,
+                        "sports_outdoor": 0.008,
+                        "office_school": -0.006,
+                        "baby_kids": 0.004,
+                    }.get(category_key, 0.0)
+                )
+                * competition_drag
+                * budget_drag
+                * traffic_drag,
+                0.12,
+                0.62,
+            )
+        )
         fresh_traffic_share = float(
             np.clip(
                 0.12
@@ -141,6 +223,16 @@ class MarketEnvironment:
                 + channel_mix.get("social", 0.0) * 0.08
                 + max(0.0, self.config.traffic_channel_mix - 0.5) * 0.08
                 + max(0.0, seasonality["festival_effect"]) * 0.08
+                + {
+                    "electronics": 0.008,
+                    "home_living": 0.008,
+                    "beauty_personal_care": -0.018,
+                    "essentials": 0.004,
+                    "fashion_accessories": 0.0,
+                    "sports_outdoor": 0.004,
+                    "office_school": -0.008,
+                    "baby_kids": 0.004,
+                }.get(category_key, 0.0)
                 + self.rng.normal(0, 0.01),
                 0.08,
                 0.5,
@@ -191,6 +283,8 @@ class MarketEnvironment:
             repurchase_class=str(self.product_profile["repurchase_class"]),
             traffic_type=traffic_type,
             price_elasticity_multiplier=round(price_elasticity_multiplier, 4),
+            market_temperature=round(self.base_appeal, 4),
+            volatility=round(float(self.config.volatility), 4),
         )
 
     def _calendar_position(self, day: int) -> tuple[int, int]:
@@ -258,9 +352,9 @@ class MarketEnvironment:
         raw = {
             "search": 0.24 + max(0.0, 1.01 - seasonal_multiplier) * 0.08 + self.product_profile["search_weight"] * 0.04,
             "ads": 0.15 + (discount / 100) * 0.22 + max(0.0, festival_effect) * 0.4,
-            "recommendation": 0.22 + momentum * 0.16 + social_proof * 0.08,
+            "recommendation": 0.2 + momentum * 0.16 + social_proof * 0.08 + self.product_profile["recommendation_weight"] * 0.05,
             "direct": 0.13 + self.base_appeal * 0.06 + self.product_profile["direct_weight"] * 0.04,
-            "social": 0.16 + social_proof * 0.2 + max(0.0, festival_effect) * 0.18 + max(0.0, payday_effect) * 0.08,
+            "social": 0.13 + social_proof * 0.18 + max(0.0, festival_effect) * 0.18 + max(0.0, payday_effect) * 0.08 + self.product_profile["social_weight"] * 0.05,
         }
         total = sum(raw.values())
         if total <= 0:
@@ -288,22 +382,31 @@ class MarketEnvironment:
             return "retargeted"
         return "warm"
 
-    def _infer_product_profile(self, product_name: str) -> dict[str, float]:
-        priors = self.category_registry.get(product_name)
+    def _infer_product_profile(self, product_name: str, project_description: str | None = None) -> dict[str, float]:
+        category_key = normalize_product_category(
+            product_name=product_name,
+            raw_category=project_description,
+        )
+        priors = self.category_registry.get(project_description or product_name, product_name=product_name)
         elasticity = str(priors.get("price_elasticity_class", "medium"))
+        category_label = str(priors.get("label", "General"))
         return {
             "monthly_seasonality": list(priors.get("monthly_seasonality", [1.0] * 12)),
             "festival_weight": 1.0 if elasticity == "high" else 0.84,
-            "school_weight": 0.92 if str(priors.get("label")) == "Electronics" else 0.46,
-            "weather_weight": 0.7 if str(priors.get("label")) == "Home" else 0.4,
+            "school_weight": 0.9 if category_key == "office_school" else 0.72 if category_key == "electronics" else 0.5,
+            "weather_weight": 0.62 if category_key in {"sports_outdoor", "home_living"} else 0.44,
             "payday_weight": float(priors.get("payday_sensitivity", 0.5)),
             "search_weight": float(priors.get("search_weight", 0.58)),
             "direct_weight": float(priors.get("direct_weight", 0.38)),
+            "recommendation_weight": float(priors.get("recommendation_weight", 0.48)),
+            "social_weight": float(priors.get("social_weight", 0.28)),
             "durability_score": float(priors.get("durability_score", 0.54)),
             "launch_weight": float(priors.get("launch_weight", 0.52)),
             "fresh_traffic_weight": float(priors.get("fresh_traffic_weight", 0.46)),
             "price_elasticity_class": elasticity,
             "repurchase_class": str(priors.get("repurchase_class", "durable")),
+            "label": category_label,
+            "category_key": category_key,
         }
 
     @staticmethod

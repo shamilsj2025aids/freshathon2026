@@ -658,15 +658,79 @@ class CustomerAgent:
         category_prior = CATEGORY_PRIOR_REGISTRY.get(
             str(recommendation_context.target_category) if recommendation_context else normalized_target_category
         )
+        recommendation_weight = float(category_prior.get("recommendation_weight", 0.48))
+        review_importance = float(category_prior.get("review_importance", 0.56))
+        trust_importance = float(category_prior.get("trust_importance", 0.56))
+        shipping_importance = float(category_prior.get("shipping_importance", 0.46))
+        launch_weight = float(category_prior.get("launch_weight", 0.5))
         elasticity_class = str(category_prior.get("price_elasticity_class", "medium"))
         price_penalty_coef = {"high": 2.5, "medium": 1.5, "low": 0.8}.get(elasticity_class, 1.5)
+        category_context_scale = {
+            "electronics": 0.96,
+            "home_living": 0.99,
+            "beauty_personal_care": 0.9,
+            "essentials": 1.02,
+            "fashion_accessories": 0.97,
+            "sports_outdoor": 1.04,
+            "office_school": 0.9,
+            "baby_kids": 1.04,
+        }.get(normalized_target_category, 0.96)
+        category_recommendation_scale = {
+            "electronics": 0.94,
+            "home_living": 0.98,
+            "beauty_personal_care": 0.82,
+            "essentials": 0.92,
+            "fashion_accessories": 0.74,
+            "sports_outdoor": 0.92,
+            "office_school": 0.9,
+            "baby_kids": 0.94,
+        }.get(normalized_target_category, 0.94)
+        category_competitor_scale = {
+            "electronics": 0.86,
+            "home_living": 1.04,
+            "beauty_personal_care": 1.02,
+            "essentials": 0.88,
+            "fashion_accessories": 1.14,
+            "sports_outdoor": 0.9,
+            "office_school": 0.96,
+            "baby_kids": 0.86,
+        }.get(normalized_target_category, 0.92)
+        category_trust_review_scale = {
+            "electronics": 1.02,
+            "home_living": 0.98,
+            "beauty_personal_care": 0.92,
+            "essentials": 0.94,
+            "fashion_accessories": 0.98,
+            "sports_outdoor": 0.98,
+            "office_school": 0.9,
+            "baby_kids": 1.05,
+        }.get(normalized_target_category, 0.96)
         durable_high_ticket = (
-            normalized_target_category in {"electronics", "home_living"}
+            (normalized_target_category == "electronics" and effective_price >= 120)
+            or (normalized_target_category == "home_living" and effective_price >= 150)
             or (market_state.durability_score >= 0.72 and effective_price >= 220)
         )
         recognized_brand = has_recognized_brand(target_brand_name)
         customer_family = normalize_customer_family(self.customer_type)
         inferred_family = normalize_customer_family(inferred_segment)
+        category_affinity_effect *= 0.9 + recommendation_weight * 0.18
+        brand_loyalty_effect *= 0.9 + trust_importance * 0.1
+        channel_effect *= 0.88 + recommendation_weight * 0.12
+        trust_effect *= 0.86 + trust_importance * 0.22
+        review_effect *= 0.86 + review_importance * 0.2
+        shipping_effect *= 0.86 + shipping_importance * 0.18
+        organic_discovery_effect *= 0.88 + recommendation_weight * 0.18
+        recommendation_boost *= 0.9 + recommendation_weight * 0.14
+        category_affinity_effect *= category_context_scale
+        brand_loyalty_effect *= category_context_scale
+        channel_effect *= category_context_scale
+        trust_effect *= category_trust_review_scale
+        review_effect *= category_trust_review_scale
+        shipping_effect *= 0.94 + shipping_importance * 0.1
+        organic_discovery_effect *= category_context_scale
+        recommendation_boost *= category_recommendation_scale
+        competitor_pressure *= category_competitor_scale
+        switch_probability_hint *= category_competitor_scale
 
         probability_cap = compute_contextual_cap(
             category=normalized_target_category,
@@ -715,6 +779,8 @@ class CustomerAgent:
                 self.reference_price * (1.16 if normalized_target_category == "electronics" else 1.08),
             )
             affordability_anchor *= 1 + max(0.0, trust_effect) * 0.75 + max(0.0, review_effect) * 0.55
+            if normalized_target_category == "electronics" and recognized_brand:
+                affordability_anchor *= 1.14 + max(0.0, market_state.discount - 10) / 100 * 0.18
             if customer_family == "premium":
                 affordability_anchor *= 1.14
             elif inferred_family == "premium":
@@ -753,6 +819,22 @@ class CustomerAgent:
         price_penalty = affordability_gap * (
             0.12 + effective_price_sensitivity * 0.42 + self.risk_aversion * 0.18
         ) * price_penalty_coef * market_state.price_elasticity_multiplier
+        if normalized_target_category == "essentials":
+            price_penalty *= 0.82 if effective_price <= 28 else 0.9
+        elif normalized_target_category == "sports_outdoor":
+            price_penalty *= 0.9 if effective_price <= 45 else 0.94
+        elif normalized_target_category == "baby_kids":
+            price_penalty *= 0.88 if effective_price <= 24 else 0.94
+        elif normalized_target_category == "home_living":
+            price_penalty *= 0.72 if effective_price <= 180 else 0.82
+        elif normalized_target_category == "fashion_accessories":
+            price_penalty *= 1.08 if effective_price <= 45 else 1.04
+        elif normalized_target_category == "office_school":
+            price_penalty *= 1.02 if effective_price <= 35 else 1.0
+        elif normalized_target_category == "beauty_personal_care":
+            price_penalty *= 1.04 if effective_price <= 50 else 1.0
+        elif durable_high_ticket and recognized_brand and market_state.discount >= 12:
+            price_penalty *= 0.82 if normalized_target_category == "electronics" else 0.92
         consideration_penalty = float(
             np.clip(
                 market_state.consideration_friction
@@ -769,6 +851,22 @@ class CustomerAgent:
                 0.22,
             )
         )
+        if normalized_target_category == "sports_outdoor":
+            consideration_penalty *= 0.82 if effective_price <= 45 else 0.9
+        elif normalized_target_category == "office_school":
+            consideration_penalty *= 0.76 if effective_price <= 40 else 0.84
+        elif normalized_target_category == "baby_kids":
+            consideration_penalty *= 0.88 if target_review_score >= 0.58 and target_brand_trust_score >= 0.58 else 0.94
+        elif normalized_target_category == "fashion_accessories":
+            consideration_penalty *= 0.95
+        elif normalized_target_category == "essentials":
+            consideration_penalty *= 0.78
+        elif normalized_target_category == "home_living":
+            consideration_penalty *= 0.8 if effective_price <= 180 else 0.88
+        elif normalized_target_category == "beauty_personal_care":
+            consideration_penalty *= 1.06 if market_state.traffic_type == "cold" else 1.0
+        elif normalized_target_category == "electronics" and recognized_brand and target_brand_trust_score >= 0.6:
+            consideration_penalty *= 0.8
         fit_bonus = 0.0
         if customer_family == "premium":
             if 0.38 <= adjusted_affordability_ratio <= 1.02:
@@ -835,6 +933,14 @@ class CustomerAgent:
         }
         positive_context_total = sum(max(0.0, value) for value in context_effects.values())
         positive_context_cap = 0.09 if durable_high_ticket else 0.12
+        if normalized_target_category in {"sports_outdoor", "office_school", "baby_kids"}:
+            positive_context_cap += 0.01
+        elif normalized_target_category in {"beauty_personal_care", "fashion_accessories"}:
+            positive_context_cap += 0.015
+        if normalized_target_category in {"beauty_personal_care", "office_school"}:
+            positive_context_cap -= 0.018
+        elif normalized_target_category in {"home_living", "essentials", "sports_outdoor", "baby_kids"}:
+            positive_context_cap += 0.005
         if positive_context_total > positive_context_cap:
             context_scale = positive_context_cap / positive_context_total
             for key, value in list(context_effects.items()):
@@ -849,7 +955,8 @@ class CustomerAgent:
         organic_discovery_effect = float(context_effects["organic_discovery_effect"])
         recommendation_boost = float(context_effects["recommendation_boost"])
 
-        noise = float(rng.normal(0.0, 0.025))
+        noise_scale = 0.018 if normalized_target_category in {"electronics", "office_school"} else 0.02
+        noise = float(rng.normal(0.0, noise_scale))
 
         adjusted_probability = _clamp(
             base_probability
@@ -887,15 +994,65 @@ class CustomerAgent:
             )
             adjusted_probability = _clamp(adjusted_probability * wait_decay + urgency_counterweight, 0.01, 0.99)
         if durable_high_ticket:
-            intent_scale = 0.82 if recognized_brand and target_brand_trust_score >= 0.6 else 0.72
+            intent_scale = (
+                0.95
+                if recognized_brand and target_brand_trust_score >= 0.6 and market_state.discount >= 12
+                else 0.91
+                if recognized_brand and target_brand_trust_score >= 0.6
+                else 0.78
+            )
         elif normalized_target_category == "beauty_personal_care":
-            intent_scale = 0.76 if market_state.traffic_type == "cold" else 0.82 if market_state.traffic_type == "warm" else 0.88
+            intent_scale = 0.68 if market_state.traffic_type == "cold" else 0.76 if market_state.traffic_type == "warm" else 0.84
         elif normalized_target_category == "essentials":
-            intent_scale = 0.62 if market_state.traffic_type == "cold" else 0.68 if market_state.traffic_type == "warm" else 0.74
+            intent_scale = 0.66 if market_state.traffic_type == "cold" else 0.74 if market_state.traffic_type == "warm" else 0.8
         elif normalized_target_category == "electronics":
-            intent_scale = 0.62 if recognized_brand else 0.64
+            if effective_price <= 60:
+                intent_scale = 0.8 if market_state.traffic_type == "cold" else 0.86 if market_state.traffic_type == "warm" else 0.9
+            else:
+                intent_scale = 0.76 if recognized_brand else 0.71
+        elif normalized_target_category == "sports_outdoor":
+            intent_scale = 0.58 if market_state.traffic_type == "cold" else 0.66 if market_state.traffic_type == "warm" else 0.74
+        elif normalized_target_category == "office_school":
+            intent_scale = 0.58 if market_state.traffic_type == "cold" else 0.64 if market_state.traffic_type == "warm" else 0.7
+        elif normalized_target_category == "baby_kids":
+            intent_scale = 0.6 if market_state.traffic_type == "cold" else 0.66 if market_state.traffic_type == "warm" else 0.74
+        elif normalized_target_category == "fashion_accessories":
+            intent_scale = 0.6 if market_state.traffic_type == "cold" else 0.67 if market_state.traffic_type == "warm" else 0.74
+        elif normalized_target_category == "home_living":
+            intent_scale = 0.8 if market_state.traffic_type == "cold" else 0.84 if market_state.traffic_type == "warm" else 0.88
         else:
             intent_scale = 0.6
+        market_stress = max(0.0, 0.6 - float(getattr(market_state, "market_temperature", 0.62))) + max(
+            0.0,
+            float(getattr(market_state, "volatility", 0.08)) - 0.08,
+        ) * 1.6
+        if market_state.traffic_type == "cold" and market_stress > 0:
+            if normalized_target_category == "electronics" and durable_high_ticket:
+                intent_scale -= market_stress * 0.28
+            elif normalized_target_category == "beauty_personal_care":
+                intent_scale += market_stress * 0.22
+            elif normalized_target_category == "essentials":
+                intent_scale += market_stress * 0.4
+            elif normalized_target_category == "sports_outdoor":
+                intent_scale += market_stress * 0.5
+            elif normalized_target_category == "baby_kids":
+                intent_scale += market_stress * 0.24
+            elif normalized_target_category in {"fashion_accessories", "home_living"}:
+                intent_scale += market_stress * 0.08
+        market_relief = max(0.0, float(getattr(market_state, "market_temperature", 0.62)) - 0.68) + max(
+            0.0,
+            0.08 - float(getattr(market_state, "volatility", 0.08)),
+        ) * 1.2
+        if market_state.traffic_type == "cold" and market_relief > 0:
+            if normalized_target_category == "electronics" and durable_high_ticket:
+                intent_scale -= market_relief * 0.28
+            elif normalized_target_category == "office_school":
+                intent_scale -= market_relief * 0.18
+            elif normalized_target_category == "baby_kids":
+                intent_scale -= market_relief * 0.22
+            elif normalized_target_category == "essentials":
+                intent_scale += market_relief * 0.18
+        intent_scale += launch_weight * 0.015 + recommendation_weight * 0.01
         adjusted_probability = _clamp(adjusted_probability * intent_scale, 0.01, 0.99)
 
         buy_threshold = _clamp(
@@ -954,8 +1111,60 @@ class CustomerAgent:
         if durable_high_ticket and recognized_brand:
             leave_threshold = _clamp(leave_threshold - 0.04, 0.06, 0.24)
         elif normalized_target_category == "beauty_personal_care":
-            buy_threshold = _clamp(buy_threshold - 0.045, 0.16, 0.42)
-            leave_threshold = _clamp(leave_threshold - 0.018, 0.06, 0.22)
+            buy_threshold = _clamp(buy_threshold - 0.015, 0.17, 0.44)
+            leave_threshold = _clamp(leave_threshold + 0.004, 0.07, 0.24)
+        elif normalized_target_category == "essentials":
+            buy_threshold = _clamp(buy_threshold - (0.01 if effective_price <= 30 else 0.006), 0.17, 0.43)
+            leave_threshold = _clamp(leave_threshold - 0.002, 0.06, 0.23)
+        elif normalized_target_category == "sports_outdoor":
+            buy_threshold = _clamp(buy_threshold - (0.008 if effective_price <= 40 else 0.004), 0.17, 0.43)
+            leave_threshold = _clamp(leave_threshold - 0.004, 0.06, 0.23)
+        elif normalized_target_category == "electronics" and effective_price <= 60:
+            buy_threshold = _clamp(buy_threshold - 0.018, 0.16, 0.42)
+            leave_threshold = _clamp(leave_threshold - 0.008, 0.06, 0.24)
+        elif normalized_target_category == "office_school":
+            buy_threshold = _clamp(buy_threshold - (0.004 if effective_price <= 35 else 0.0), 0.17, 0.44)
+            leave_threshold = _clamp(leave_threshold - 0.002, 0.06, 0.23)
+        elif normalized_target_category == "baby_kids":
+            buy_threshold = _clamp(
+                buy_threshold - (0.012 if target_review_score >= 0.6 and target_brand_trust_score >= 0.6 else 0.006),
+                0.16,
+                0.42,
+            )
+            leave_threshold = _clamp(leave_threshold - 0.006, 0.06, 0.22)
+        elif normalized_target_category == "fashion_accessories":
+            buy_threshold = _clamp(buy_threshold - 0.012, 0.17, 0.44)
+            leave_threshold = _clamp(leave_threshold - 0.001, 0.06, 0.23)
+        elif normalized_target_category == "home_living":
+            buy_threshold = _clamp(buy_threshold - 0.012, 0.17, 0.44)
+            leave_threshold = _clamp(leave_threshold - 0.006, 0.06, 0.22)
+        if market_state.traffic_type == "cold" and market_stress > 0:
+            if normalized_target_category == "essentials" and effective_price <= 30:
+                buy_threshold = _clamp(buy_threshold - market_stress * 0.14, 0.16, 0.42)
+                leave_threshold = _clamp(leave_threshold - market_stress * 0.04, 0.06, 0.22)
+            elif normalized_target_category == "sports_outdoor" and effective_price <= 40:
+                buy_threshold = _clamp(buy_threshold - market_stress * 0.2, 0.16, 0.42)
+                leave_threshold = _clamp(leave_threshold - market_stress * 0.06, 0.06, 0.22)
+        if market_state.traffic_type == "cold" and market_relief > 0:
+            if normalized_target_category == "electronics" and durable_high_ticket:
+                buy_threshold = _clamp(buy_threshold + market_relief * 0.08, 0.18, 0.46)
+                leave_threshold = _clamp(leave_threshold + market_relief * 0.03, 0.06, 0.24)
+            elif normalized_target_category == "office_school":
+                buy_threshold = _clamp(buy_threshold + market_relief * 0.08, 0.18, 0.45)
+            elif normalized_target_category == "baby_kids":
+                buy_threshold = _clamp(buy_threshold + market_relief * 0.06, 0.17, 0.43)
+            elif normalized_target_category == "essentials" and effective_price <= 30:
+                buy_threshold = _clamp(buy_threshold - market_relief * 0.08, 0.16, 0.42)
+                leave_threshold = _clamp(leave_threshold - market_relief * 0.02, 0.06, 0.22)
+        competitor_switch_gate = 0.05
+        if normalized_target_category == "home_living":
+            competitor_switch_gate = 0.006
+        elif normalized_target_category == "fashion_accessories":
+            competitor_switch_gate = 0.01
+        elif normalized_target_category in {"office_school", "baby_kids"}:
+            competitor_switch_gate = 0.008
+        if durable_high_ticket and recognized_brand and market_state.discount >= 12:
+            buy_threshold = _clamp(buy_threshold - 0.015, 0.16, 0.46)
         if self.wait_streak > 0:
             leave_threshold = _clamp(leave_threshold + min(self.wait_streak, 4) * 0.018, 0.08, 0.34)
             buy_threshold = _clamp(buy_threshold + min(self.wait_streak, 4) * 0.012, 0.18, 0.56)
@@ -977,7 +1186,7 @@ class CustomerAgent:
             action != "buy"
             and top_competitor_id
             and top_competitor_name
-            and competitor_pressure >= 0.05
+            and competitor_pressure >= competitor_switch_gate
         ):
             competitor_switch_probability = _clamp(
                 switch_probability_hint
