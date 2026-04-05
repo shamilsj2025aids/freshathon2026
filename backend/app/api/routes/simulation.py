@@ -21,10 +21,10 @@ competitor_ai = CompetitorAIAdvisor()
 
 
 class SimulationRequest(BaseModel):
-    price: float = Field(..., gt=1)
+    price: float = Field(..., ge=1)
     discount: float = Field(default=10, ge=0, le=80)
     days: int = Field(default=14, ge=2, le=45)
-    agent_count: int = Field(default=180, ge=100, le=300)
+    agent_count: int = Field(default=180, ge=10, le=300)
     market_temperature: float = Field(default=0.62, ge=0.05, le=1.0)
     volatility: float = Field(default=0.08, ge=0.01, le=0.3)
     product_name: str = Field(default="Nebula Core")

@@ -272,6 +272,17 @@ export const Dashboard = ({
   const [currentBriefingOpen, setCurrentBriefingOpen] = useState(true);
   const [agentInsightsOpen, setAgentInsightsOpen] = useState(true);
   const [runHistoryOpen, setRunHistoryOpen] = useState(true);
+  const [simulationProgress, setSimulationProgress] = useState(0);
+  const [simulationProgressDuration, setSimulationProgressDuration] = useState(0.4);
+  const [showSimulationProgress, setShowSimulationProgress] = useState(false);
+  const [showBackgroundToast, setShowBackgroundToast] = useState(false);
+  const [simulationSuccessMessage, setSimulationSuccessMessage] = useState<string | null>(null);
+
+  const setSimulationActiveIndicator = (active: boolean) => {
+    const simulationWindow = window as Window & { __simulationActive?: boolean };
+    simulationWindow.__simulationActive = active;
+    window.dispatchEvent(new CustomEvent('simulation-activity-change', { detail: { active } }));
+  };
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -290,6 +301,50 @@ export const Dashboard = ({
 
     void loadDashboard();
   }, [user]);
+
+  useEffect(() => {
+    if (result || !runs.length) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const hydrateLatestRun = async () => {
+      try {
+        const latestRun = [...runs].sort(
+          (left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime(),
+        )[0];
+
+        if (!latestRun?.id) {
+          return;
+        }
+
+        const hydratedRun = normalizeSimulationResult(
+          await apiClient.get<SimulationResult>(`/simulation/runs/${latestRun.id}`, !guestMode),
+        );
+
+        if (cancelled) {
+          return;
+        }
+
+        startTransition(() => {
+          setResult(hydratedRun);
+          setConfig(hydratedRun.config);
+          setModelInfo(hydratedRun.model_metrics);
+          setSelectedAgentId(hydratedRun.agent_snapshots[0]?.agent_id ?? null);
+          setCompetitorAssistantSession({ run_id: null, messages: [] });
+        });
+      } catch {
+        // Keep the current empty-state behavior if latest-run hydration is unavailable.
+      }
+    };
+
+    void hydrateLatestRun();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [guestMode, result, runs]);
 
   const chartHeadline = useMemo(() => {
     if (!result) {
@@ -370,15 +425,6 @@ export const Dashboard = ({
         ? 'Mars keeps the strategist focused on the current run, conversation memory, and competitor exploit analysis without remounting the active simulation.'
         : 'Earth keeps the live ML engine intact with every existing control, output, chart, table, and reasoning surface still wired to the same backend.';
 
-  const runActionSummary = useMemo(
-    () => ({
-      buy: Number(result?.summary.total_buyers ?? 0),
-      wait: Number(result?.summary.total_waiting ?? 0),
-      leave: Number(result?.summary.total_leaving ?? 0),
-    }),
-    [result],
-  );
-
   const activeMode = (result?.config.mode ?? config.mode ?? 'brutal') as SimulationConfig['mode'];
   const modeAnalysis = result?.mode_analysis;
 
@@ -393,9 +439,17 @@ export const Dashboard = ({
   const handleSimulationRun = async () => {
     setRunning(true);
     setError(null);
+    setSimulationSuccessMessage(null);
+    setShowSimulationProgress(true);
+    setShowBackgroundToast(true);
+    setSimulationProgress(0);
+    setSimulationProgressDuration(3);
+    setSimulationActiveIndicator(true);
+    requestAnimationFrame(() => setSimulationProgress(95));
+
     try {
       const nextResult = normalizeSimulationResult(
-        await apiClient.post<SimulationResult>('/simulation/run', buildSimulationPayload(config), !guestMode),
+        await apiClient.post<SimulationResult>('/simulation/run', buildSimulationPayload(config), false),
       );
       startTransition(() => {
         setResult(nextResult);
@@ -406,9 +460,22 @@ export const Dashboard = ({
 
       const nextRuns = await apiClient.get<RecentRun[]>('/simulation/runs', !guestMode);
       setRuns(nextRuns);
+
+      setSimulationProgressDuration(0.35);
+      setSimulationProgress(100);
+      setShowBackgroundToast(false);
+      setSimulationSuccessMessage('Simulation complete');
+      window.setTimeout(() => {
+        setSimulationSuccessMessage(null);
+      }, 3200);
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : 'Simulation failed.');
+      setShowBackgroundToast(false);
+      setSimulationProgressDuration(0.2);
+      setSimulationProgress(0);
+      setShowSimulationProgress(false);
     } finally {
+      setSimulationActiveIndicator(false);
       setRunning(false);
     }
   };
@@ -455,14 +522,6 @@ export const Dashboard = ({
     }
   };
 
-  const scrollToSurface = (surfaceId: string) => {
-    if (typeof document === 'undefined') {
-      return;
-    }
-
-    document.getElementById(surfaceId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   return (
     <div className="relative min-h-screen overflow-hidden px-6 py-6 sm:px-10 lg:px-14">
       <div className="floating-radial floating-radial-a" />
@@ -470,6 +529,12 @@ export const Dashboard = ({
       <div className="floating-radial floating-radial-c" />
 
       <div className="relative mx-auto max-w-7xl space-y-8">
+        {showBackgroundToast ? (
+          <div className="fixed right-6 top-20 z-50 rounded-[1rem] border border-amber-300/30 bg-black/80 px-4 py-3 text-sm text-amber-100 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md">
+            Simulation running in background
+          </div>
+        ) : null}
+
         {/* All top info/tooltip cards, floating nav dock, guest panel, and explanatory/marketing cards removed as requested. Only metric cards, controls, and interactive elements remain. */}
 
         {error ? (
@@ -582,6 +647,10 @@ export const Dashboard = ({
                         <SimulationPanel
                           config={config}
                           running={running}
+                          progress={simulationProgress}
+                          progressDuration={simulationProgressDuration}
+                          showProgress={showSimulationProgress}
+                          completionMessage={simulationSuccessMessage}
                           onChange={handleConfigChange}
                           onSubmit={handleSimulationRun}
                         />
@@ -627,49 +696,7 @@ export const Dashboard = ({
               </div>
 
               <div className="glass-panel rounded-[2rem] p-6">
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Earth ML engine surfaces</p>
-                      <h3 className="mt-3 text-2xl font-semibold text-white">Agent outcomes, reasoning, factors, history, and billing are still here</h3>
-                      <p className="mt-4 max-w-3xl text-sm leading-7 text-white/56">
-                        This is the old cockpit behavior area. After every run you can still inspect which agents buy, wait, or leave, open the full reasoning panel with factor percentages, reload history, and use Stripe billing exactly as before.
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => scrollToSurface('earth-agent-outcomes')}
-                        className="system-button system-button--secondary"
-                      >
-                        Open agents
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => scrollToSurface('earth-reasoning-stack')}
-                        className="system-button system-button--secondary"
-                      >
-                        Open reasoning + history
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Buy</p>
-                      <p className="mt-3 text-2xl font-semibold text-emerald-200">{runActionSummary.buy}</p>
-                      <p className="mt-2 text-sm text-white/48">Buy decisions logged across the full run.</p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Wait</p>
-                      <p className="mt-3 text-2xl font-semibold text-white">{runActionSummary.wait}</p>
-                      <p className="mt-2 text-sm text-white/48">Wait decisions recorded across all daily frames.</p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Leave</p>
-                      <p className="mt-3 text-2xl font-semibold text-rose-200">{runActionSummary.leave}</p>
-                      <p className="mt-2 text-sm text-white/48">Leave decisions recorded across all daily frames.</p>
-                    </div>
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                     <div className="glass-card rounded-[1.5rem] p-4">
                       <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Reasoning panel</p>
                       <p className="mt-3 text-2xl font-semibold text-white">

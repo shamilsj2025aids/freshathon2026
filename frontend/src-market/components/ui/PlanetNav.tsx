@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 type PlanetCameraMode = 'overview' | 'entry' | 'cockpit' | 'analytics' | 'intelligence';
 
 let transitionTimer: number | null = null;
@@ -34,6 +36,21 @@ const PLANETS = [
 ];
 
 export function PlanetNav() {
+  const [simulationActive, setSimulationActive] = useState(() => {
+    const simulationWindow = window as Window & { __simulationActive?: boolean };
+    return Boolean(simulationWindow.__simulationActive);
+  });
+
+  useEffect(() => {
+    const handleSimulationChange = () => {
+      const simulationWindow = window as Window & { __simulationActive?: boolean };
+      setSimulationActive(Boolean(simulationWindow.__simulationActive));
+    };
+
+    window.addEventListener('simulation-activity-change', handleSimulationChange);
+    return () => window.removeEventListener('simulation-activity-change', handleSimulationChange);
+  }, []);
+
   const usesHashRouting = window.location.hash.startsWith('#/');
   const currentRoute = usesHashRouting
     ? window.location.hash.slice(1)
@@ -139,6 +156,21 @@ export function PlanetNav() {
               }}
             />
             <span style={{ fontSize: '1.1rem', marginBottom: 2 }}>{planet.icon}</span>
+            {planet.label === 'EARTH' && simulationActive ? (
+              <span
+                className="animate-pulse"
+                style={{
+                  position: 'absolute',
+                  top: 6,
+                  right: 6,
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: '#F59E0B',
+                  boxShadow: '0 0 10px rgba(245,158,11,0.8)',
+                }}
+              />
+            ) : null}
             {planet.label}
           </button>
         );
