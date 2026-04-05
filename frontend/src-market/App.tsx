@@ -4,9 +4,14 @@ import { FutureShell, type FutureShellMode } from '@/components/system/FutureShe
 import { SystemCore } from '@/components/system/SystemCore';
 import { useAuth } from '@/context/AuthContext';
 import { useHashRoute } from '@/utils/useHashRoute';
+import { PlanetNav } from '@/components/ui/PlanetNav';
 
-const AuthScreen = lazy(() =>
-  import('@/components/auth/AuthScreen').then((module) => ({ default: module.AuthScreen })),
+const AuthPage = lazy(() =>
+  import('@/pages/AuthPage').then((module) => ({ default: module.AuthPage })),
+);
+
+const SunLobby = lazy(() =>
+  import('@/pages/SunLobby').then((module) => ({ default: module.SunLobby })),
 );
 
 const Dashboard = lazy(() =>
@@ -71,7 +76,7 @@ export default function App() {
   }, [navigate, route, user]);
 
   useEffect(() => {
-    if (!user && !guestMode && route !== 'auth') {
+    if (!user && !guestMode && route !== 'auth' && route !== 'sun') {
       navigate('auth', true);
     }
   }, [guestMode, navigate, route, user]);
@@ -116,7 +121,7 @@ export default function App() {
   };
 
   const shellMode: FutureShellMode =
-    !user && !guestMode
+    route === 'sun' || (!user && !guestMode)
       ? 'entry'
       : route === 'analytics'
         ? 'analytics'
@@ -125,46 +130,51 @@ export default function App() {
           : 'cockpit';
 
   return (
-    <FutureShell mode={shellMode}>
-      {loading ? (
-        <LoadingScreen />
-      ) : (
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={!user && !guestMode ? 'auth' : 'app'}
-            initial={{ opacity: 0, y: 28, filter: 'blur(14px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -18, filter: 'blur(10px)' }}
-            transition={{ duration: 0.55, ease: 'easeOut' }}
-          >
-            <Suspense fallback={<LoadingScreen />}>
-              {!user && !guestMode ? (
-                <AuthScreen
-                  busy={busy}
-                  authError={authError}
-                  authNotice={authNotice}
-                  onProviderLogin={handleProviderLogin}
-                  onMagicLinkLogin={handleMagicLinkLogin}
-                  onContinueAsGuest={handleContinueAsGuest}
-                />
-              ) : (
-                <Dashboard
-                  guestMode={guestMode}
-                  onExitGuest={handleExitGuest}
-                  activeView={
-                    route === 'analytics'
-                      ? 'analytics'
-                      : route === 'intelligence'
-                        ? 'intelligence'
-                        : 'cockpit'
-                  }
-                  onNavigate={navigate}
-                />
-              )}
-            </Suspense>
-          </motion.div>
-        </AnimatePresence>
-      )}
-    </FutureShell>
+    <>
+      <PlanetNav />
+      <FutureShell mode={shellMode}>
+        {loading ? (
+          <LoadingScreen />
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${route}-${user ? 'authed' : guestMode ? 'guest' : 'public'}`}
+              initial={{ opacity: 0, y: 28, filter: 'blur(14px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -18, filter: 'blur(10px)' }}
+              transition={{ duration: 0.55, ease: 'easeOut' }}
+            >
+              <Suspense fallback={<LoadingScreen />}>
+                {route === 'sun' ? (
+                  <SunLobby />
+                ) : !user && !guestMode ? (
+                  <AuthPage
+                    busy={busy}
+                    authError={authError}
+                    authNotice={authNotice}
+                    onProviderLogin={handleProviderLogin}
+                    onMagicLinkLogin={handleMagicLinkLogin}
+                    onContinueAsGuest={handleContinueAsGuest}
+                  />
+                ) : (
+                  <Dashboard
+                    guestMode={guestMode}
+                    onExitGuest={handleExitGuest}
+                    activeView={
+                      route === 'analytics'
+                        ? 'analytics'
+                        : route === 'intelligence'
+                          ? 'intelligence'
+                          : 'cockpit'
+                    }
+                    onNavigate={navigate}
+                  />
+                )}
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
+        )}
+      </FutureShell>
+    </>
   );
 }

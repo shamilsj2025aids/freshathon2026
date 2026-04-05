@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Sparkles, Stars, Text, useTexture } from '@react-three/drei';
-import { Suspense, useMemo, useRef } from 'react';
+import { Float, Sparkles, Stars, useTexture } from '@react-three/drei';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { FutureShellMode } from './FutureShell';
 
@@ -26,6 +26,8 @@ type CameraStage = {
   position: [number, number, number];
   target: [number, number, number];
 };
+
+type PlanetCameraMode = FutureShellMode | 'overview';
 
 const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
   entry: {
@@ -74,7 +76,11 @@ const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
   },
 };
 
-const stageConfig: Record<FutureShellMode, CameraStage> = {
+const stageConfig: Record<PlanetCameraMode, CameraStage> = {
+  overview: {
+    position: [0, 2.5, 14.0],
+    target: [0, 0, 0],
+  },
   entry: {
     position: [0, 0.45, 8.8],
     target: planetDefinitions.entry.position,
@@ -165,13 +171,54 @@ const CameraDirector = ({ mode }: { mode: FutureShellMode }) => {
   const targetLook = useMemo(() => new THREE.Vector3(), []);
   const targetPosition = useMemo(() => new THREE.Vector3(), []);
   const desiredLook = useMemo(() => new THREE.Vector3(), []);
+  const overviewPosition = useMemo(() => new THREE.Vector3(...stageConfig.overview.position), []);
+  const activeModeRef = useRef<PlanetCameraMode>('overview');
+  const targetPlanetRef = useRef<FutureShellMode>('cockpit');
+  const phaseRef = useRef<0 | 1>(1);
 
   useFrame(() => {
-    const stage = stageConfig[mode];
+    const planetWindow = window as Window & {
+      __currentPlanetMode?: PlanetCameraMode;
+    };
+
+    const fallbackMode: PlanetCameraMode = mode === 'entry' ? 'overview' : mode;
+    const requestedMode: PlanetCameraMode = mode === 'entry'
+      ? 'overview'
+      : (planetWindow.__currentPlanetMode ?? fallbackMode);
+
+    if (activeModeRef.current !== requestedMode) {
+      activeModeRef.current = requestedMode;
+
+      if (requestedMode === 'overview') {
+        phaseRef.current = 1;
+      } else {
+        targetPlanetRef.current = requestedMode;
+        phaseRef.current = 0;
+      }
+    }
+
+    let stage: CameraStage;
+    let positionLerp = 0.05;
+
+    if (requestedMode === 'overview') {
+      stage = stageConfig.overview;
+      positionLerp = 0.05;
+    } else if (phaseRef.current === 0) {
+      stage = stageConfig.overview;
+      positionLerp = 0.03;
+
+      if (camera.position.distanceTo(overviewPosition) < 0.8) {
+        phaseRef.current = 1;
+      }
+    } else {
+      stage = stageConfig[targetPlanetRef.current];
+      positionLerp = 0.04;
+    }
+
     targetPosition.set(...stage.position);
     desiredLook.set(...stage.target);
-    camera.position.lerp(targetPosition, 0.045);
-    targetLook.lerp(desiredLook, 0.05);
+    camera.position.lerp(targetPosition, positionLerp);
+    targetLook.lerp(desiredLook, 0.06);
     camera.lookAt(targetLook);
   });
 
@@ -257,18 +304,15 @@ const StarDome = ({ texture }: { texture: THREE.Texture }) => {
 const Planet = ({
   definition,
   texture,
-  active,
   cloudTexture,
 }: {
   definition: PlanetDefinition;
   texture: THREE.Texture;
-  active: boolean;
   cloudTexture?: THREE.Texture;
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
     if (groupRef.current) {
@@ -279,9 +323,6 @@ const Planet = ({
     }
     if (cloudsRef.current) {
       cloudsRef.current.rotation.y += 0.0019;
-    }
-    if (ringRef.current) {
-      ringRef.current.rotation.z += 0.002;
     }
   });
 
@@ -307,6 +348,27 @@ const Planet = ({
             />
           )}
         </mesh>
+
+        {definition.key === 'cockpit' ? (
+          <mesh scale={1.06} rotation={definition.tilt}>
+            <sphereGeometry args={[definition.size, 64, 64]} />
+            <meshBasicMaterial color="#4488ff" transparent opacity={0.12} side={THREE.BackSide} toneMapped={false} />
+          </mesh>
+        ) : null}
+
+        {definition.key === 'analytics' ? (
+          <mesh scale={1.06} rotation={definition.tilt}>
+            <sphereGeometry args={[definition.size, 64, 64]} />
+            <meshBasicMaterial color="#888888" transparent opacity={0.12} side={THREE.BackSide} toneMapped={false} />
+          </mesh>
+        ) : null}
+
+        {definition.key === 'intelligence' ? (
+          <mesh scale={1.06} rotation={definition.tilt}>
+            <sphereGeometry args={[definition.size, 64, 64]} />
+            <meshBasicMaterial color="#ff4422" transparent opacity={0.12} side={THREE.BackSide} toneMapped={false} />
+          </mesh>
+        ) : null}
 
         {definition.key === 'cockpit' && cloudTexture ? (
           <mesh ref={cloudsRef} scale={1.014} rotation={definition.tilt}>
@@ -349,38 +411,6 @@ const Planet = ({
           </>
         ) : null}
 
-        {active ? (
-          <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]} scale={1.06}>
-            <torusGeometry args={[definition.size * 1.78, definition.size * 0.01, 12, 128]} />
-            <meshBasicMaterial
-              color={definition.accent}
-              transparent
-              opacity={0.16}
-              toneMapped={false}
-            />
-          </mesh>
-        ) : null}
-
-        <Text
-          position={[0, definition.size + definition.labelLift, 0]}
-          fontSize={0.22}
-          color="#f5fbff"
-          outlineWidth={0.008}
-          outlineColor="#040814"
-          anchorX="center"
-          anchorY="middle"
-        >
-          {definition.title}
-        </Text>
-        <Text
-          position={[0, definition.size + definition.labelLift - 0.24, 0]}
-          fontSize={0.12}
-          color={active ? definition.accent : '#a9bfd8'}
-          anchorX="center"
-          anchorY="middle"
-        >
-          {definition.subtitle}
-        </Text>
       </group>
     </Float>
   );
@@ -392,16 +422,15 @@ const SolarSystem = ({ mode }: { mode: FutureShellMode }) => {
   return (
     <>
       <StarDome texture={textures.stars} />
-      <Planet definition={planetDefinitions.entry} texture={textures.sun} active={mode === 'entry'} />
+      <Planet definition={planetDefinitions.entry} texture={textures.sun} />
       <OrbitLines />
-      <Planet definition={planetDefinitions.analytics} texture={textures.mercury} active={mode === 'analytics'} />
+      <Planet definition={planetDefinitions.analytics} texture={textures.mercury} />
       <Planet
         definition={planetDefinitions.cockpit}
         texture={textures.earth}
         cloudTexture={textures.earthClouds}
-        active={mode === 'cockpit'}
       />
-      <Planet definition={planetDefinitions.intelligence} texture={textures.mars} active={mode === 'intelligence'} />
+      <Planet definition={planetDefinitions.intelligence} texture={textures.mars} />
     </>
   );
 };
@@ -411,8 +440,8 @@ const FutureSceneContents = ({ mode }: { mode: FutureShellMode }) => {
 
   return (
     <>
-      <color attach="background" args={['#01030b']} />
-      <fog attach="fog" args={['#01030b', 12, 24]} />
+      <color attach="background" args={['#07070F']} />
+      <fogExp2 attach="fog" args={['#07070F', 0.08]} />
       <ambientLight intensity={0.24} color="#8eb6ff" />
       <directionalLight position={[5.4, 4.6, 6]} intensity={1.02} color="#f8fbff" />
       <pointLight position={planetDefinitions.entry.position} intensity={6.4} color="#ffbf60" />
@@ -435,17 +464,44 @@ const FutureSceneContents = ({ mode }: { mode: FutureShellMode }) => {
 };
 
 export const FutureBackdropScene = ({ mode }: FutureBackdropSceneProps) => (
-  <div className="future-shell__canvas" aria-hidden="true">
-    <Canvas
-      dpr={[1, 1.5]}
-      gl={{ alpha: true, antialias: true }}
-      camera={{ position: stageConfig[mode].position, fov: 42, near: 0.1, far: 100 }}
-    >
-      <Suspense fallback={null}>
-        <FutureSceneContents mode={mode} />
-      </Suspense>
-    </Canvas>
-  </div>
+  <FutureBackdropSceneView mode={mode} />
 );
+
+const FutureBackdropSceneView = ({ mode }: FutureBackdropSceneProps) => {
+  useEffect(() => {
+    const planetWindow = window as Window & {
+      __setPlanetMode?: (nextMode: PlanetCameraMode) => void;
+      __currentPlanetMode?: PlanetCameraMode;
+      __planetTransitioning?: boolean;
+    };
+
+    planetWindow.__setPlanetMode = (nextMode: PlanetCameraMode) => {
+      planetWindow.__currentPlanetMode = nextMode;
+    };
+
+    if (mode === 'entry') {
+      planetWindow.__currentPlanetMode = 'overview';
+      return;
+    }
+
+    if (!planetWindow.__planetTransitioning) {
+      planetWindow.__currentPlanetMode = mode;
+    }
+  }, [mode]);
+
+  return (
+    <div className="future-shell__canvas" aria-hidden="true">
+      <Canvas
+        dpr={[1, 1.5]}
+        gl={{ alpha: true, antialias: true }}
+        camera={{ position: stageConfig[mode].position, fov: 42, near: 0.1, far: 100 }}
+      >
+        <Suspense fallback={null}>
+          <FutureSceneContents mode={mode} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+};
 
 export default FutureBackdropScene;

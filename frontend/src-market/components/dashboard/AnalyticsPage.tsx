@@ -33,39 +33,19 @@ export const AnalyticsPage = ({
   if (!result) {
     return (
       <div className="space-y-8">
-        <motion.section {...sectionMotion} className="hero-surface rounded-[2.4rem] p-8">
-          <div className="grid gap-8 xl:grid-cols-[1.15fr,0.85fr] xl:items-center">
-            <div className="space-y-4">
-              <span className="hud-pill">
-                <Radar className="h-4 w-4" />
-                Analytics theatre
-              </span>
-              <h2 className="max-w-3xl text-4xl font-semibold text-white sm:text-5xl">
-                Run the market once, then this room becomes your precision observatory.
-              </h2>
-              <p className="max-w-3xl text-sm leading-8 text-white/58 sm:text-base">
-                The cockpit generates the simulation. This separate graph room then breaks down demand, revenue,
-                discovery, recommendation influence, and competition with a denser visual readout.
-              </p>
-
-              <button type="button" onClick={onReturnToCockpit} className="system-button system-button--secondary">
-                <ArrowLeft className="h-4 w-4" />
-                Open cockpit
-              </button>
-            </div>
-
-            <div className="rounded-[2rem] border border-white/10 bg-black/24 p-5">
-              <SystemCore
-                tone="analytics"
-                size="md"
-                title="Mercury Observatory"
-                value="Mercury"
-                caption="Mercury is the graph planet. Buyers, conversion, visibility, channels, refunds, and influencers project here after a run."
-                orbitLabels={['Sun Auth', 'Earth ML', 'Mars AI']}
-              />
-            </div>
-          </div>
-        </motion.section>
+        <div className="planet-title-block">
+          <h1 className="planet-title-heading">MERCURY</h1>
+          <p className="planet-title-subtitle">Observatory of the Market</p>
+          <div className="planet-title-rule" />
+        </div>
+        <div className="glass-panel rounded-[2rem] bg-black/24 p-8 text-center">
+          <p
+            className="text-center text-[0.85rem]"
+            style={{ fontFamily: 'JetBrains Mono, monospace', color: 'rgba(255,255,255,0.3)' }}
+          >
+            Awaiting first simulation run
+          </p>
+        </div>
       </div>
     );
   }
@@ -100,6 +80,11 @@ export const AnalyticsPage = ({
 
   return (
     <div className="space-y-8">
+      <div className="planet-title-block">
+        <h1 className="planet-title-heading">MERCURY</h1>
+        <p className="planet-title-subtitle">Observatory of the Market</p>
+        <div className="planet-title-rule" />
+      </div>
       <motion.section {...sectionMotion} className="hero-surface rounded-[2.4rem] p-8">
         <div className="grid gap-8 xl:grid-cols-[1.1fr,0.9fr] xl:items-center">
           <div className="space-y-5">

@@ -1,4 +1,4 @@
-import { Flame, SlidersHorizontal, Sparkles, Target } from 'lucide-react';
+import { Flame, Sparkles, Target } from 'lucide-react';
 import type { SimulationConfig } from '@/types';
 
 const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -47,27 +47,7 @@ export const SimulationPanel = ({ config, running, onChange, onSubmit }: Simulat
 
   return (
     <div className="glass-panel rounded-[2rem] p-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Prediction lab controls</p>
-          <h2 className="mt-3 text-2xl font-semibold text-white">Shape the market environment</h2>
-          <p className="mt-3 max-w-xl text-sm leading-7 text-white/56">
-            This is the live ML input dock. Every parameter still drives the same backend simulation contract; the layout is simply remapped into a more immersive control surface.
-          </p>
-        </div>
-        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.05]">
-          <SlidersHorizontal className="h-4.5 w-4.5 text-white" />
-        </div>
-      </div>
-
-      <div className="mt-6 glass-card rounded-[1.5rem] p-4">
-        <div className="mb-4">
-          <p className="text-[0.68rem] uppercase tracking-[0.28em] text-white/40">Mode switch</p>
-          <h3 className="mt-2 text-lg font-semibold text-white">Choose how the ML engine frames competition</h3>
-          <p className="mt-3 text-sm leading-7 text-white/55">
-            `Brutal` keeps the broader market simulation behavior. `Skill Matched` narrows the comparison set to similarly sized competitors using your product description and budget.
-          </p>
-        </div>
+      <div className="glass-card rounded-[1.5rem] p-4">
 
         <div className="grid gap-4 md:grid-cols-2">
           <button
@@ -271,12 +251,6 @@ export const SimulationPanel = ({ config, running, onChange, onSubmit }: Simulat
             </label>
           </div>
         </div>
-      </div>
-
-      <div className="glass-card mt-8 rounded-[1.5rem] p-4 text-sm leading-7 text-white/55">
-        {isSkillMatched
-          ? 'Skill Matched mode still uses the same ML engine, but now it can use your product description and product budget to anchor the comparison set around similarly sized competitors.'
-          : 'Brutal mode keeps the broad market simulation path: agents combine predict_proba() output with satisfaction, social proof, regret memory, seasonality, brand trust, marketing channels, delivery friction, and random noise.'}
       </div>
 
       <button type="button" onClick={() => void onSubmit()} disabled={running} className="system-button system-button--primary mt-8 w-full">

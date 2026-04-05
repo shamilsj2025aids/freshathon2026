@@ -6,41 +6,46 @@
 
 :root {
   color-scheme: dark;
-  font-family: 'Space Grotesk', 'Manrope', sans-serif;
-  --bg-void: #040814;
-  --bg-panel: rgba(10, 18, 34, 0.56);
-  --bg-panel-strong: rgba(8, 14, 28, 0.82);
+  font-family: 'JetBrains Mono', monospace;
+  --accent-primary: #FF6B00;
+  --accent-secondary: #C084FC;
+  --accent-data: #00D4FF;
+  --bg-void: #030305;
+  --bg-panel: rgba(8, 6, 14, 0.82);
+  --bg-panel-strong: rgba(5, 4, 10, 0.94);
+  --accent-cyan: var(--accent-data);
+  --accent-mint: #4ADE80;
+  --accent-amber: #FBBF24;
+  --accent-coral: #F87171;
   --line-soft: rgba(255, 255, 255, 0.1);
-  --text-main: #eaf6ff;
-  --text-soft: #8ea6c1;
-  --accent-cyan: #67e8f9;
-  --accent-mint: #7cffb2;
-  --accent-amber: #ffc857;
-  --accent-coral: #ff6b7a;
+  --text-main: #F0EEFF;
+  --text-soft: #7B7A9A;
   background:
-    radial-gradient(circle at top, rgba(103, 232, 249, 0.1), transparent 28%),
-    radial-gradient(circle at right, rgba(124, 255, 178, 0.12), transparent 22%),
-    linear-gradient(150deg, #020511 0%, #060b16 44%, #0c1222 100%);
+    radial-gradient(ellipse at top, #0D0A1A 0%, #030305 60%);
 }
 
 * {
   box-sizing: border-box;
 }
 
+
 html {
   scroll-behavior: smooth;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(103, 232, 249, 0.08), transparent 22%),
-    radial-gradient(circle at 85% 15%, rgba(124, 255, 178, 0.08), transparent 18%),
-    radial-gradient(circle at 50% 100%, rgba(255, 200, 87, 0.06), transparent 28%),
-    linear-gradient(145deg, #040814 0%, #070d18 44%, #0b1222 100%);
+  background: radial-gradient(ellipse at top, #0D0A1A 0%, #030305 60%);
   color: var(--text-main);
   overflow-x: hidden;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+h1, h2, h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.04em;
 }
 
 body::before {
@@ -116,10 +121,10 @@ textarea {
 }
 
 .glass-panel {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.018)),
-    rgba(8, 16, 31, 0.76);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)),
+    rgba(8, 6, 14, 0.88);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 28px 100px rgba(1, 7, 18, 0.46),
@@ -128,14 +133,16 @@ textarea {
 }
 
 .glass-card {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.016)),
-    rgba(9, 16, 30, 0.72);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)),
+    rgba(8, 6, 14, 0.88);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 22px 70px rgba(1, 7, 18, 0.28);
   backdrop-filter: blur(18px);
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
 }
 
 .hero-surface {
@@ -175,13 +182,19 @@ textarea {
 .future-shell__backdrop {
   position: fixed;
   inset: 0;
-  z-index: -3;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
   pointer-events: none;
 }
 
 .future-shell__canvas {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
   opacity: 0.98;
 }
 
@@ -309,11 +322,45 @@ textarea {
 .future-shell__content {
   position: relative;
   z-index: 1;
+  padding-top: 5rem;
+}
+
+.planet-title-block {
+  width: 100%;
+  text-align: center;
+  padding-top: 6rem;
+  padding-bottom: 2rem;
+}
+
+.planet-title-heading {
+  margin: 0;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 6rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+}
+
+.planet-title-subtitle {
+  margin: 0.5rem 0 0;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.planet-title-rule {
+  width: 4rem;
+  height: 1px;
+  margin: 1rem auto 0;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .metric-capsule {
   position: relative;
   overflow: hidden;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015)),
@@ -1012,6 +1059,24 @@ textarea {
   height: 0.5rem;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(103, 232, 249, 0.34), rgba(124, 255, 178, 0.45));
+}
+
+@keyframes spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes spinReverse {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(-360deg);
+  }
 }
 
 @media (max-width: 768px) {

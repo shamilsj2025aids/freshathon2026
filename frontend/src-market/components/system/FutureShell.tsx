@@ -8,30 +8,9 @@ type FutureShellProps = {
   children: ReactNode;
 };
 
-const modeCopy: Record<FutureShellMode, { eyebrow: string; status: string }> = {
-  entry: {
-    eyebrow: 'Sun / Entry Gate',
-    status: 'The Sun is the identity gate. Google, GitHub, magic link, and guest mode still open the same workflow.',
-  },
-  cockpit: {
-    eyebrow: 'Earth / ML Engine',
-    status: 'Earth holds the ML engine. Inputs, outputs, agent reasoning, and persistence remain live.',
-  },
-  analytics: {
-    eyebrow: 'Mercury / Graph Room',
-    status: 'Mercury holds the graph room, synchronized with the latest run, visibility, lift, refunds, and channel signals.',
-  },
-  intelligence: {
-    eyebrow: 'Mars / AI Chamber',
-    status: 'Mars holds the AI strategist, with per-run memory and conversation attached without changing the model.',
-  },
-};
-
 const FutureBackdropScene = lazy(() => import('./FutureBackdropScene'));
 
 export const FutureShell = ({ mode, children }: FutureShellProps) => {
-  const copy = modeCopy[mode];
-
   return (
     <div className={`future-shell future-shell--${mode}`}>
       <div className="future-shell__backdrop" aria-hidden="true">
@@ -59,17 +38,6 @@ export const FutureShell = ({ mode, children }: FutureShellProps) => {
       </div>
 
       <div className="future-shell__chrome">
-        <div className="future-shell__meta">
-          <span className="future-shell__eyebrow">{copy.eyebrow}</span>
-          <p className="future-shell__status">{copy.status}</p>
-        </div>
-
-        <div className="future-shell__tickers" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
       </div>
 
       <div className="future-shell__content">{children}</div>

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
   Bot,
@@ -68,6 +68,59 @@ const RoomLoadState = ({ label }: { label: string }) => (
       Pulling in the next environment bundle while keeping the simulation state, backend wiring, and active run intact.
     </p>
   </div>
+);
+
+const SectionAccordionHeader = ({
+  title,
+  isOpen,
+  onClick,
+}: {
+  title: string;
+  isOpen: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="relative flex w-full items-center justify-between text-left"
+    style={{
+      background: 'rgba(255,255,255,0.03)',
+      border: '1px solid rgba(255,255,255,0.08)',
+      borderRadius: '12px',
+      padding: '1rem 1.5rem',
+    }}
+  >
+    <span
+      style={{
+        fontFamily: 'JetBrains Mono, monospace',
+        fontSize: '0.7rem',
+        letterSpacing: '0.25em',
+        textTransform: 'uppercase',
+        color: isOpen ? '#F0EEFF' : 'rgba(255,255,255,0.35)',
+      }}
+    >
+      {title}
+    </span>
+    <motion.span
+      animate={{ rotate: isOpen ? 180 : 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      style={{ color: isOpen ? '#FF6B00' : 'rgba(255,255,255,0.3)' }}
+    >
+      ▼
+    </motion.span>
+    <motion.div
+      initial={false}
+      animate={{ width: isOpen ? '100%' : '0%' }}
+      transition={{ duration: 0.6, ease: 'easeOut' }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        bottom: 0,
+        height: '1px',
+        background: 'linear-gradient(90deg, #FF6B00, transparent)',
+      }}
+    />
+  </button>
 );
 
 type LooseRecord = Record<string, unknown>;
@@ -214,6 +267,11 @@ export const Dashboard = ({
     run_id: null,
     messages: [],
   });
+  const [metricsOpen, setMetricsOpen] = useState(true);
+  const [simulationControlsOpen, setSimulationControlsOpen] = useState(true);
+  const [currentBriefingOpen, setCurrentBriefingOpen] = useState(true);
+  const [agentInsightsOpen, setAgentInsightsOpen] = useState(true);
+  const [runHistoryOpen, setRunHistoryOpen] = useState(true);
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -412,241 +470,7 @@ export const Dashboard = ({
       <div className="floating-radial floating-radial-c" />
 
       <div className="relative mx-auto max-w-7xl space-y-8">
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: 'easeOut' }}
-          className="system-dock-panel rounded-[2rem] px-5 py-5 sm:px-6"
-        >
-          <div className="system-dock-grid">
-            <div className="space-y-4">
-              <span className="hud-pill">{activeModule.eyebrow}</span>
-
-              <div className="space-y-3">
-                <h1 className="max-w-3xl text-2xl font-semibold leading-tight text-white sm:text-3xl">
-                  {activeModule.title}
-                </h1>
-                <p className="max-w-3xl text-sm leading-7 text-white/58">{activeRoomSummary}</p>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <div className="glass-chip">
-                  {result
-                    ? `${result.market_summary.unique_buyers} unique buyers in the active run`
-                    : 'System core is ready for the first market run'}
-                </div>
-                <div className="glass-chip">
-                  {activeMode === 'skill_matched' ? 'Skill Matched mode active' : 'Brutal mode active'}
-                </div>
-                <div className="glass-chip">
-                  {modelInfo?.behavior_model_enabled ? 'Real behavior layer online' : 'Synthetic layer online'}
-                </div>
-                <div className="glass-chip">
-                  {guestMode ? 'Guest mode active' : 'Persistence and billing live'}
-                </div>
-              </div>
-            </div>
-
-            <div className="planet-dock" role="tablist" aria-label="Solar room navigation">
-              {normalizedRoomModules.map((module) => {
-                const Icon = module.icon;
-                const isActive = activeView === module.route;
-
-                return (
-                  <button
-                    key={module.route}
-                    type="button"
-                    onClick={() => onNavigate(module.route)}
-                    className={`planet-dock__item ${isActive ? 'planet-dock__item--active' : ''}`}
-                    aria-pressed={isActive}
-                  >
-                    <div className="planet-dock__icon">
-                      <Icon className="h-4.5 w-4.5" />
-                    </div>
-                    <div className="planet-dock__copy">
-                      <p className="planet-dock__eyebrow">{module.eyebrow}</p>
-                      <div className="mt-2 flex items-start justify-between gap-3">
-                        <div>
-                          <h2 className="text-sm font-semibold text-white sm:text-base">{module.title}</h2>
-                          <p className="mt-2 text-xs leading-6 text-white/54 sm:text-sm">{module.hint}</p>
-                        </div>
-                        <span className="planet-dock__value">{module.value}</span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="status-stack">
-              <div className="glass-chip">
-                {guestMode ? (
-                  <>
-                    Guest mode <span className="text-white">active</span>
-                  </>
-                ) : (
-                  <>
-                    Signed in as <span className="text-white">{user?.full_name || user?.email}</span>
-                  </>
-                )}
-              </div>
-              <div className="glass-chip">
-                {result
-                  ? `${result.config.product_name} / ${result.config.days} days / ${result.config.agent_count} agents`
-                  : 'No active run loaded'}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (guestMode) {
-                    onExitGuest?.();
-                    return;
-                  }
-                  void signOut();
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white transition hover:bg-white/[0.1]"
-              >
-                <LogOut className="h-4 w-4" />
-                {guestMode ? 'Back to login' : 'Sign out'}
-              </button>
-            </div>
-          </div>
-        </motion.section>
-
-        <motion.header
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: 'easeOut' }}
-          className="hidden hero-surface rounded-[2.8rem] px-6 py-6 sm:px-8"
-        >
-          <div className="control-hub-grid">
-            <div className="space-y-6">
-              <span className="hud-pill">
-                <Compass className="h-4 w-4" />
-                {activeView === 'analytics'
-                  ? 'Analytics lounge'
-                  : activeView === 'intelligence'
-                    ? 'Agentic AI room'
-                    : 'Market cockpit'}
-              </span>
-
-              <div className="space-y-4">
-                <h1 className="max-w-4xl text-4xl font-semibold leading-tight text-white sm:text-5xl">
-                  {activeView === 'analytics'
-                    ? 'Legendary graph storytelling for every market run.'
-                    : activeView === 'intelligence'
-                      ? 'A conversational strategy room for interrogating competitor mistakes and next moves.'
-                      : 'A luxury ML cockpit for testing price, discovery, and adaptive customer behavior.'}
-                </h1>
-                <p className="max-w-3xl text-sm leading-8 text-white/60 sm:text-base">
-                  {activeView === 'analytics'
-                    ? 'Use the separate analytics page to read demand curves, conversion timing, visibility shifts, and competitor pressure with much finer visual precision.'
-                    : activeView === 'intelligence'
-                      ? 'This room opens with the current competitor briefing, then lets you ask follow-up strategy questions like an agentic advisor grounded in the run data.'
-                      : 'Run the simulation, inspect customer decisions, then jump into the graph room or the AI room without leaving the product.'}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <div className="glass-chip">
-                  {result
-                    ? `${result.market_summary.unique_buyers} unique buyers in the active run`
-                    : 'System core is ready for the first market run'}
-                </div>
-                <div className="glass-chip">
-                  {modelInfo?.behavior_model_enabled ? 'Real behavior layer online' : 'Synthetic layer online'}
-                </div>
-                <div className="glass-chip">
-                  {guestMode ? 'Guest mode active' : 'Persistence and billing live'}
-                </div>
-              </div>
-            </div>
-
-            <div className="control-hub-core">
-              <SystemCore
-                tone={activeView === 'analytics' ? 'analytics' : activeView === 'intelligence' ? 'intelligence' : 'cockpit'}
-                size="lg"
-                title="Solar Navigation Core"
-                value={activeView === 'analytics' ? 'Mercury' : activeView === 'intelligence' ? 'Mars' : 'Earth'}
-                caption={
-                  result
-                    ? `${result.config.product_name} · ${result.config.days} days · ${result.config.agent_count} agents · ${formatCurrency(result.summary.total_revenue)} revenue signal`
-                    : 'Earth holds the ML engine, Mercury holds the graph room, and Mars holds the AI strategist.'
-                }
-                orbitLabels={['Earth ML', 'Mercury Graph', 'Mars AI']}
-              />
-            </div>
-
-            <div className="status-stack">
-              <div className="glass-chip">
-                {guestMode ? (
-                  <>
-                    Guest mode <span className="text-white">active</span>
-                  </>
-                ) : (
-                  <>
-                    Signed in as <span className="text-white">{user?.full_name || user?.email}</span>
-                  </>
-                )}
-              </div>
-              <div className="glass-chip">
-                {modelInfo?.behavior_model_enabled ? (
-                  <>
-                    Real behavior layer <span className="text-white">online</span>
-                  </>
-                ) : (
-                  <>
-                    Synthetic engine <span className="text-white">online</span>
-                  </>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (guestMode) {
-                    onExitGuest?.();
-                    return;
-                  }
-                  void signOut();
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white transition hover:bg-white/[0.1]"
-              >
-                <LogOut className="h-4 w-4" />
-                {guestMode ? 'Back to login' : 'Sign out'}
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-4 xl:grid-cols-3">
-            {roomModules.map((module) => {
-              const Icon = module.icon;
-              const isActive = activeView === module.route;
-
-              return (
-                <button
-                  key={module.route}
-                  type="button"
-                  onClick={() => onNavigate(module.route)}
-                  className={`room-node ${isActive ? 'room-node--active' : ''}`}
-                >
-                  <div className="room-node__icon">
-                    <Icon className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="room-node__copy">
-                    <p className="room-node__eyebrow">{module.eyebrow}</p>
-                    <div className="mt-3 flex items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-xl font-semibold text-white">{module.title}</h2>
-                        <p className="mt-3 text-sm leading-7 text-white/58">{module.hint}</p>
-                      </div>
-                      <span className="room-node__value">{module.value}</span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </motion.header>
+        {/* All top info/tooltip cards, floating nav dock, guest panel, and explanatory/marketing cards removed as requested. Only metric cards, controls, and interactive elements remain. */}
 
         {error ? (
           <div className="rounded-[1.6rem] border border-rose-400/20 bg-rose-400/10 px-5 py-4 text-sm text-rose-100">
@@ -677,132 +501,132 @@ export const Dashboard = ({
           </Suspense>
         ) : (
           <>
-            <motion.section {...sectionMotion} className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-              <MetricCard
-                label="Revenue"
-                value={formatCurrency(result?.summary.total_revenue ?? 0)}
-                hint="Gross revenue captured across the full simulated market window."
-              />
-              <MetricCard
-                label="Unique buyers"
-                value={String(result?.market_summary.unique_buyers ?? 0)}
-                hint="Customers who converted at least once after repeated daily evaluation."
-              />
-              <MetricCard
-                label="Conversion"
-                value={formatPercent(result?.summary.conversion_rate ?? 0)}
-                hint="Full-population unique-buyer conversion rate for the current run."
-              />
-              <MetricCard
-                label="Model quality"
-                value={modelInfo?.roc_auc ? `${(modelInfo.roc_auc * 100).toFixed(1)} AUC` : 'Warm up'}
-                hint={
-                  modelInfo?.behavior_model_enabled
-                    ? `Hybrid intelligence with ${modelInfo.real_dataset_rows ?? 0} real-behavior rows.`
-                    : `Trained on ${modelInfo?.dataset_rows ?? 0} synthetic observations.`
-                }
-              />
-              <MetricCard
-                label="Discovery lift"
-                value={formatPercent(result?.market_summary.recommendation_lift ?? 0)}
-                hint={
-                  result?.market_summary.target_visibility_rate
-                    ? `Target visibility ${formatPercent(result.market_summary.target_visibility_rate)} across recommendation slots.`
-                    : 'Recommendation influence appears after the first run.'
-                }
-              />
-            </motion.section>
+            <div className="planet-title-block">
+              <h1 className="planet-title-heading">EARTH</h1>
+              <p className="planet-title-subtitle">Home of the ML Engine</p>
+              <div className="planet-title-rule" />
+            </div>
+            <div className="glass-panel overflow-hidden rounded-[2rem]">
+              <SectionAccordionHeader title="Metrics" isOpen={metricsOpen} onClick={() => setMetricsOpen((prev) => !prev)} />
+              <AnimatePresence initial={false}>
+                {metricsOpen ? (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                    style={{ overflow: 'hidden' }}
+                  >
+                    <motion.section {...sectionMotion} className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-5">
+                      <MetricCard
+                        label="Revenue"
+                        value={formatCurrency(result?.summary.total_revenue ?? 0)}
+                        accentBorder="#FF6B00"
+                        hint="Gross revenue captured across the full simulated market window."
+                      />
+                      <MetricCard
+                        label="Unique buyers"
+                        value={String(result?.market_summary.unique_buyers ?? 0)}
+                        accentBorder="#C084FC"
+                        hint="Customers who converted at least once after repeated daily evaluation."
+                      />
+                      <MetricCard
+                        label="Conversion"
+                        value={formatPercent(result?.summary.conversion_rate ?? 0)}
+                        accentBorder="#00D4FF"
+                        hint="Full-population unique-buyer conversion rate for the current run."
+                      />
+                      <MetricCard
+                        label="Model quality"
+                        value={modelInfo?.roc_auc ? `${(modelInfo.roc_auc * 100).toFixed(1)} AUC` : 'Warm up'}
+                        accentBorder="#4ADE80"
+                        hint={
+                          modelInfo?.behavior_model_enabled
+                            ? `Hybrid intelligence with ${modelInfo.real_dataset_rows ?? 0} real-behavior rows.`
+                            : `Trained on ${modelInfo?.dataset_rows ?? 0} synthetic observations.`
+                        }
+                      />
+                      <MetricCard
+                        label="Discovery lift"
+                        value={formatPercent(result?.market_summary.recommendation_lift ?? 0)}
+                        accentBorder="#FBBF24"
+                        hint={
+                          result?.market_summary.target_visibility_rate
+                            ? `Target visibility ${formatPercent(result.market_summary.target_visibility_rate)} across recommendation slots.`
+                            : 'Recommendation influence appears after the first run.'
+                        }
+                      />
+                    </motion.section>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
 
-            <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-[0.84fr,1.16fr]">
-              <SimulationPanel
-                config={config}
-                running={running}
-                onChange={handleConfigChange}
-                onSubmit={handleSimulationRun}
-              />
+            <motion.section {...sectionMotion} className="grid gap-6">
+              <div className="glass-panel overflow-hidden rounded-[2rem]">
+                <SectionAccordionHeader
+                  title="Simulation Controls"
+                  isOpen={simulationControlsOpen}
+                  onClick={() => setSimulationControlsOpen((prev) => !prev)}
+                />
+                <AnimatePresence initial={false}>
+                  {simulationControlsOpen ? (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div className="p-4">
+                        <SimulationPanel
+                          config={config}
+                          running={running}
+                          onChange={handleConfigChange}
+                          onSubmit={handleSimulationRun}
+                        />
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
 
-              <div className="grid gap-6">
-                <div className="hero-surface rounded-[2.2rem] p-6">
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Current briefing</p>
-                      <h2 className="mt-3 text-3xl font-semibold text-white">
-                        {result ? 'Your latest market run is loaded.' : 'Your market theatre is ready.'}
-                      </h2>
-                      <p className="mt-4 max-w-3xl text-sm leading-8 text-white/58">
-                        {result
-                          ? chartHeadline
-                          : 'Set price, discount, agent count, and timing. Then run the simulation to populate the cockpit and the separate graph room.'}
-                      </p>
-                    </div>
+              <div className="glass-panel overflow-hidden rounded-[2rem]">
+                <SectionAccordionHeader
+                  title="Current Briefing"
+                  isOpen={currentBriefingOpen}
+                  onClick={() => setCurrentBriefingOpen((prev) => !prev)}
+                />
+                <AnimatePresence initial={false}>
+                  {currentBriefingOpen ? (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div className="p-4">
+                        <div className="hero-surface rounded-[2.2rem] p-6">
+                          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-end">
+                            <div className="glass-card min-w-[16rem] rounded-[1.7rem] p-5">
+                              <p className="text-[0.68rem] uppercase tracking-[0.24em] text-white/38">Model briefing</p>
+                              <p className="mt-3 text-2xl font-semibold text-white">{formatTimestamp(modelInfo?.trained_at)}</p>
+                              <p className="mt-2 text-sm leading-7 text-white/55">
+                                {modelInfo?.recommendation_engine_enabled
+                                  ? `${modelInfo?.recommendation_catalog_size ?? 0} recommendation templates shaping discovery.`
+                                  : 'Recommendation layer is warming up.'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
 
-                    <div className="glass-card min-w-[16rem] rounded-[1.7rem] p-5">
-                      <p className="text-[0.68rem] uppercase tracking-[0.24em] text-white/38">Model briefing</p>
-                      <p className="mt-3 text-2xl font-semibold text-white">{formatTimestamp(modelInfo?.trained_at)}</p>
-                      <p className="mt-2 text-sm leading-7 text-white/55">
-                        {modelInfo?.recommendation_engine_enabled
-                          ? `${modelInfo?.recommendation_catalog_size ?? 0} recommendation templates shaping discovery.`
-                          : 'Recommendation layer is warming up.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <div className="flex items-center gap-3 text-white">
-                        <BrainCircuit className="h-4.5 w-4.5" />
-                        <span className="text-sm font-medium">Hybrid decision brain</span>
-                      </div>
-                      <p className="mt-3 text-sm leading-7 text-white/56">
-                        {modelInfo?.behavior_model_enabled
-                          ? `${modelInfo?.scenario_count ?? 0} synthetic regimes blended with ${modelInfo?.real_data_sources?.join(', ') || 'real datasets'}.`
-                          : `${modelInfo?.scenario_count ?? 0} synthetic market regimes in one decision model.`}
-                      </p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <div className="flex items-center gap-3 text-white">
-                        <Play className="h-4.5 w-4.5" />
-                        <span className="text-sm font-medium">Adaptive replay</span>
-                      </div>
-                      <p className="mt-3 text-sm leading-7 text-white/56">
-                        Missed-hit regret and category memory update future decisions after every run.
-                      </p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <div className="flex items-center gap-3 text-white">
-                        <Sparkles className="h-4.5 w-4.5" />
-                        <span className="text-sm font-medium">Discovery layer</span>
-                      </div>
-                      <p className="mt-3 text-sm leading-7 text-white/56">
-                        Recommendations shape visibility and competition before each agent makes its own ML-driven decision.
-                      </p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <div className="flex items-center gap-3 text-white">
-                        <RefreshCcw className="h-4.5 w-4.5" />
-                        <span className="text-sm font-medium">Learning loop</span>
-                      </div>
-                      <p className="mt-3 text-sm leading-7 text-white/56">
-                        {result
-                          ? `${result.learning_summary.appended_feedback_rows ?? 0} fresh rows, ${result.learning_summary.retrained ? 'model retrained' : 'memory updated only'}.`
-                          : 'Each run stores feedback, updates customer memory, and retrains when enough evidence accumulates.'}
-                      </p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <div className="flex items-center gap-3 text-white">
-                        <Activity className="h-4.5 w-4.5" />
-                        <span className="text-sm font-medium">Creator intelligence</span>
-                      </div>
-                      <p className="mt-3 text-sm leading-7 text-white/56">
-                        {result?.market_summary.top_influencers?.length
-                          ? `${result.market_summary.top_influencers[0]?.name} leads the ${result.market_summary.influencer_data_sources?.includes('instagram_import') || result.market_summary.live_influencer_discovery_enabled ? 'hybrid live + imported' : 'curated'} creator shortlist. Open the graph room for the full top 5 influencer playbook.`
-                          : 'The graph room will rank the top 5 influencer matches once a simulation run completes.'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="glass-panel rounded-[2rem] p-6">
+              <div className="glass-panel rounded-[2rem] p-6">
                   <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                       <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Earth ML engine surfaces</p>
@@ -869,83 +693,7 @@ export const Dashboard = ({
                   </div>
                 </div>
 
-                <div className="glass-panel rounded-[2rem] p-6">
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Mode intelligence</p>
-                      <h3 className="mt-3 text-2xl font-semibold text-white">
-                        {activeMode === 'skill_matched'
-                          ? 'Skill Matched mode is focusing the market around comparable competitors'
-                          : 'Brutal mode is running the broad market simulation path'}
-                      </h3>
-                      <p className="mt-4 max-w-3xl text-sm leading-7 text-white/56">
-                        {activeMode === 'skill_matched'
-                          ? 'In Skill Matched mode, the frontend now sends your product description in every run and your product budget when provided, so the backend can compare you against companies closer to your size and segment.'
-                          : 'In Brutal mode, the ML engine behaves normally and runs against the wider competitive landscape without budget-based filtering.'}
-                      </p>
-                    </div>
-
-                    <div className="glass-chip">
-                      {activeMode === 'skill_matched' ? 'Filtered competitor framing' : 'Wide-market framing'}
-                    </div>
-                  </div>
-
-                  {modeAnalysis ? (
-                    <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                      <div className="glass-card rounded-[1.5rem] p-4">
-                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Mode used</p>
-                        <p className="mt-3 text-2xl font-semibold text-white">
-                          {String(modeAnalysis.mode_used).replace(/_/g, ' ')}
-                        </p>
-                      </div>
-                      <div className="glass-card rounded-[1.5rem] p-4">
-                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Success probability</p>
-                        <p className="mt-3 text-2xl font-semibold text-white">
-                          {formatPercent(modeAnalysis.success_probability ?? 0)}
-                        </p>
-                      </div>
-                      <div className="glass-card rounded-[1.5rem] p-4">
-                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Competition level</p>
-                        <p className="mt-3 text-2xl font-semibold text-white">{modeAnalysis.competition_level ?? 'Unknown'}</p>
-                      </div>
-                      <div className="glass-card rounded-[1.5rem] p-4">
-                        <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Comparable set</p>
-                        <p className="mt-3 text-2xl font-semibold text-white">{modeAnalysis.comparable_count ?? modeAnalysis.comparable_products?.length ?? 0}</p>
-                        <p className="mt-2 text-sm text-white/48">
-                          {modeAnalysis.budget_scale
-                            ? `Budget scale: ${modeAnalysis.budget_scale}`
-                            : 'Comparable products found by mode analysis.'}
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {modeAnalysis?.comparable_products?.length ? (
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                      {modeAnalysis.comparable_products.slice(0, 6).map((product) => (
-                        <div key={product} className="glass-card rounded-[1.4rem] p-4">
-                          <p className="text-sm font-medium text-white">{product}</p>
-                          <p className="mt-2 text-sm text-white/48">
-                            Comparable competitor surfaced by the backend for this mode.
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  {modeAnalysis?.insights?.length ? (
-                    <div className="mt-6 grid gap-3">
-                      {modeAnalysis.insights.slice(0, 4).map((insight, index) => (
-                        <div key={`${insight}-${index}`} className="glass-card rounded-[1.4rem] p-4">
-                          <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/34">Mode insight {index + 1}</p>
-                          <p className="mt-2 text-sm leading-7 text-white/62">{insight}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid gap-6 lg:grid-cols-2">
                   <div className="glass-panel rounded-[2rem] p-5">
                     <div className="mb-4 flex items-end justify-between">
                       <div>
@@ -972,39 +720,82 @@ export const Dashboard = ({
                     <LineChart data={result?.daily_metrics ?? []} field="revenue" stroke="#53ffb6" fill="#53ffb6" />
                   </div>
                 </div>
-              </div>
             </motion.section>
 
-            <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-[1.06fr,0.94fr]">
-              <div id="earth-agent-outcomes">
-                <AgentInsightTable
-                  agents={result?.agent_snapshots ?? []}
-                  selectedAgentId={selectedAgent?.agent_id ?? null}
-                  onSelect={setSelectedAgentId}
+            <motion.section {...sectionMotion} className="grid gap-6">
+              <div className="glass-panel overflow-hidden rounded-[2rem]">
+                <SectionAccordionHeader
+                  title="Agent Insights"
+                  isOpen={agentInsightsOpen}
+                  onClick={() => setAgentInsightsOpen((prev) => !prev)}
                 />
+                <AnimatePresence initial={false}>
+                  {agentInsightsOpen ? (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div className="grid gap-6 p-4">
+                        <div id="earth-agent-outcomes">
+                          <AgentInsightTable
+                            agents={result?.agent_snapshots ?? []}
+                            selectedAgentId={selectedAgent?.agent_id ?? null}
+                            onSelect={setSelectedAgentId}
+                          />
+                        </div>
+
+                        <div id="earth-reasoning-stack">
+                          <AgentDecisionPanel agent={selectedAgent} />
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
               </div>
 
-              <div id="earth-reasoning-stack" className="grid gap-6">
-                <AgentDecisionPanel agent={selectedAgent} />
-                <RunHistoryPanel
-                  runs={runs}
-                  activeRunId={result?.run_id ?? null}
-                  loadingRunId={loadingRunId}
-                  onSelect={handleRunSelect}
+              <div className="glass-panel overflow-hidden rounded-[2rem]">
+                <SectionAccordionHeader
+                  title="Run History"
+                  isOpen={runHistoryOpen}
+                  onClick={() => setRunHistoryOpen((prev) => !prev)}
                 />
-                {user ? (
-                  <BillingPanel user={user} checkoutLoading={checkoutLoading} onCheckout={handleCheckout} />
-                ) : (
-                  <div className="glass-panel rounded-[2rem] p-6">
-                    <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Guest mode</p>
-                    <h2 className="mt-3 text-2xl font-semibold text-white">The engine is live without login</h2>
-                    <p className="mt-4 text-sm leading-8 text-white/58">
-                      You can run the market simulation and inspect agents immediately. Sign in when you want
-                      Supabase persistence, saved run history, and Stripe billing.
-                    </p>
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {runHistoryOpen ? (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div className="p-4">
+                        <RunHistoryPanel
+                          runs={runs}
+                          activeRunId={result?.run_id ?? null}
+                          loadingRunId={loadingRunId}
+                          onSelect={handleRunSelect}
+                        />
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
               </div>
+
+              {user ? (
+                <BillingPanel user={user} checkoutLoading={checkoutLoading} onCheckout={handleCheckout} />
+              ) : (
+                <div className="glass-panel rounded-[2rem] p-6">
+                  <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Guest mode</p>
+                  <h2 className="mt-3 text-2xl font-semibold text-white">The engine is live without login</h2>
+                  <p className="mt-4 text-sm leading-8 text-white/58">
+                    You can run the market simulation and inspect agents immediately. Sign in when you want
+                    Supabase persistence, saved run history, and Stripe billing.
+                  </p>
+                </div>
+              )}
             </motion.section>
           </>
         )}

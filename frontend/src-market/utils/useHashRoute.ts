@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
-export type MarketRoute = 'auth' | 'cockpit' | 'analytics' | 'intelligence';
+export type MarketRoute = 'sun' | 'auth' | 'cockpit' | 'analytics' | 'intelligence';
 
 const normalizeRoute = (value: string | null | undefined): MarketRoute => {
   const route = (value ?? '').replace(/^#\/?/, '').trim().toLowerCase();
+  if (!route) {
+    return 'sun';
+  }
   if (route === 'intelligence') {
     return 'intelligence';
   }
@@ -13,7 +16,10 @@ const normalizeRoute = (value: string | null | undefined): MarketRoute => {
   if (route === 'cockpit') {
     return 'cockpit';
   }
-  return 'auth';
+  if (route === 'auth') {
+    return 'auth';
+  }
+  return 'sun';
 };
 
 const getRouteFromHash = () => normalizeRoute(window.location.hash);
@@ -28,7 +34,7 @@ export const useHashRoute = () => {
   }, []);
 
   const navigate = (nextRoute: MarketRoute, replace = false) => {
-    const hash = `#/${nextRoute}`;
+    const hash = nextRoute === 'sun' ? '#/' : `#/${nextRoute}`;
     if (replace) {
       const nextUrl = `${window.location.pathname}${window.location.search}${hash}`;
       window.history.replaceState(null, '', nextUrl);

@@ -160,45 +160,11 @@ export const CompetitorAIRoomPage = ({
   if (!result || !analysis) {
     return (
       <div className="space-y-8">
-        <motion.section {...sectionMotion} className="hero-surface rounded-[2.4rem] p-8">
-          <div className="grid gap-8 xl:grid-cols-[1.15fr,0.85fr] xl:items-center">
-            <div className="space-y-4">
-              <span className="hud-pill">
-                <Bot className="h-4 w-4" />
-                Agentic AI room
-              </span>
-              <h2 className="max-w-3xl text-4xl font-semibold text-white sm:text-5xl">
-                Run the market once, then this chamber becomes your conversational strategist.
-              </h2>
-              <p className="max-w-3xl text-sm leading-8 text-white/58 sm:text-base">
-                The cockpit creates the simulation. This room then opens an interactive competitor-intelligence advisor
-                that reads the current run, explains mistakes, and answers follow-up strategy questions.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={onReturnToCockpit} className="system-button system-button--secondary">
-                  <ArrowLeft className="h-4 w-4" />
-                  Open cockpit
-                </button>
-                <button type="button" onClick={onOpenAnalytics} className="system-button system-button--secondary">
-                  <LineChart className="h-4 w-4" />
-                  Open graph room
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-[2rem] border border-white/10 bg-black/24 p-5">
-              <SystemCore
-                tone="intelligence"
-                size="md"
-                title="Mars Strategy Orb"
-                value="Mars"
-                caption="Mars is the AI planet. Per-run memory, competitor exploit analysis, and follow-up Q&A activate after the first simulation."
-                orbitLabels={['Sun Auth', 'Earth ML', 'Mercury Graph']}
-              />
-            </div>
-          </div>
-        </motion.section>
+        <div className="planet-title-block">
+          <h1 className="planet-title-heading">MARS</h1>
+          <p className="planet-title-subtitle">Chamber of Strategy</p>
+          <div className="planet-title-rule" />
+        </div>
       </div>
     );
   }
@@ -211,6 +177,11 @@ export const CompetitorAIRoomPage = ({
 
   return (
     <div className="space-y-8">
+      <div className="planet-title-block">
+        <h1 className="planet-title-heading">MARS</h1>
+        <p className="planet-title-subtitle">Chamber of Strategy</p>
+        <div className="planet-title-rule" />
+      </div>
       <motion.section {...sectionMotion} className="hero-surface rounded-[2.4rem] p-8">
         <div className="grid gap-8 xl:grid-cols-[1.05fr,0.95fr] xl:items-center">
           <div className="space-y-5">

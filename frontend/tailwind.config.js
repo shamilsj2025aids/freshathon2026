@@ -3,6 +3,10 @@ export default {
   content: ['./index.html', './src-market/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['JetBrains Mono', 'monospace'],
+        display: ['Bebas Neue', 'sans-serif'],
+      },
       colors: {
         ink: '#030303',
         obsidian: '#070707',
