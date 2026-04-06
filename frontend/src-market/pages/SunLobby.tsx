@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 
 type PlanetCard = {
   name: string;
@@ -51,9 +52,9 @@ const hexToRgba = (hex: string, alpha: number) => {
   const value =
     normalized.length === 3
       ? normalized
-          .split('')
-          .map((part) => `${part}${part}`)
-          .join('')
+        .split('')
+        .map((part) => `${part}${part}`)
+        .join('')
       : normalized;
 
   const int = Number.parseInt(value, 16);
@@ -64,7 +65,13 @@ const hexToRgba = (hex: string, alpha: number) => {
 };
 
 export const SunLobby = () => {
+  const { signOut, user } = useAuth();
   const [activeIndex, setActiveIndex] = useState(1);
+
+  const handleLogout = async () => {
+    await signOut();
+    window.location.href = '/auth';
+  };
 
   const orderedCards = useMemo(() => {
     const leftIndex = (activeIndex + cards.length - 1) % cards.length;
@@ -85,12 +92,42 @@ export const SunLobby = () => {
   };
 
   return (
-    <div className="relative px-6 pb-10 pt-12 sm:px-10 lg:px-14">
+    <div className="relative px-6 pb-16 pt-12 sm:px-10 lg:px-14" style={{ paddingBottom: '4rem' }}>
       <div className="relative mx-auto max-w-7xl">
         <div className="planet-title-block">
-          <h1 className="planet-title-heading">SUN</h1>
           <p className="planet-title-subtitle">Command Center of the Simulation</p>
           <div className="planet-title-rule" />
+          <h1 className="planet-title-heading">SUN</h1>
+          <div
+            style={{
+              marginTop: '0.75rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.4rem',
+            }}
+          >
+            <span
+              style={{
+                fontFamily: 'Playfair Display, Georgia, serif',
+                fontStyle: 'italic',
+                fontSize: '0.85rem',
+                color: 'rgba(255,255,255,0.4)',
+              }}
+            >
+              logged in as
+            </span>
+            <span
+              style={{
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.85rem',
+                color: 'rgba(255,255,255,0.75)',
+                letterSpacing: '0.08em',
+              }}
+            >
+              {user?.email ?? (user as { user_metadata?: { name?: string } } | null)?.user_metadata?.name ?? 'user'}
+            </span>
+          </div>
         </div>
 
         <p
@@ -255,6 +292,7 @@ export const SunLobby = () => {
         <div
           style={{
             marginTop: '2rem',
+            marginBottom: '3rem',
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'center',
@@ -292,13 +330,15 @@ export const SunLobby = () => {
           ))}
         </div>
 
-        <div className="mt-10 text-center">
+        <div className="text-center">
           <button
             type="button"
             onClick={() => {
               window.location.hash = '#/auth';
             }}
             style={{
+              display: 'block',
+              margin: '0 auto 0.75rem',
               border: 'none',
               background: 'transparent',
               color: 'rgba(255,255,255,0.4)',
@@ -311,10 +351,29 @@ export const SunLobby = () => {
           >
             ACCESS COCKPIT →
           </button>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            style={{
+              display: 'block',
+              margin: '0 auto 0.75rem',
+              border: 'none',
+              background: 'transparent',
+              color: 'rgba(255,255,255,0.3)',
+              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: '0.75rem',
+              letterSpacing: '0.16em',
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+            }}
+          >
+            LOG OUT
+          </button>
           <p
             style={{
-              margin: '0.55rem 0 0',
-              color: 'rgba(255,255,255,0.25)',
+              display: 'block',
+              margin: '0.5rem 0 0',
+              color: 'rgba(255,255,255,0.2)',
               fontFamily: 'JetBrains Mono, monospace',
               fontSize: '0.7rem',
             }}

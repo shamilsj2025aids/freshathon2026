@@ -5,12 +5,13 @@ export type FutureShellMode = 'entry' | 'cockpit' | 'analytics' | 'intelligence'
 
 type FutureShellProps = {
   mode: FutureShellMode;
+  disableTopPadding?: boolean;
   children: ReactNode;
 };
 
 const FutureBackdropScene = lazy(() => import('./FutureBackdropScene'));
 
-export const FutureShell = ({ mode, children }: FutureShellProps) => {
+export const FutureShell = ({ mode, disableTopPadding = false, children }: FutureShellProps) => {
   return (
     <div className={`future-shell future-shell--${mode}`}>
       <div className="future-shell__backdrop" aria-hidden="true">
@@ -37,10 +38,9 @@ export const FutureShell = ({ mode, children }: FutureShellProps) => {
         <div className="future-shell__noise" />
       </div>
 
-      <div className="future-shell__chrome">
-      </div>
+      {disableTopPadding ? null : <div className="future-shell__chrome" />}
 
-      <div className="future-shell__content">{children}</div>
+      <div className={`future-shell__content ${disableTopPadding ? 'future-shell__content--flush' : ''}`}>{children}</div>
     </div>
   );
 };

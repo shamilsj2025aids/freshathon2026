@@ -109,9 +109,12 @@ export const InfluencerRecommendationPanel = ({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-4 xl:grid-cols-5">
+      <div
+        className="creator-scroll-row mt-8 flex flex-row gap-4 overflow-x-auto pb-4"
+        style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
+      >
         {influencers.map((influencer, index) => (
-          <article key={influencer.influencer_id} className="glass-card rounded-[1.7rem] p-5">
+          <article key={influencer.influencer_id} className="glass-card min-w-[280px] shrink-0 rounded-[1.7rem] p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/36">Rank {index + 1}</p>

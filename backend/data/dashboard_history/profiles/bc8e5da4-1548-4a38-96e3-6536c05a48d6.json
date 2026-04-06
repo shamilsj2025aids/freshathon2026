@@ -1,0 +1,19 @@
+{
+  "plan_tier": "starter",
+  "stripe_customer_id": null,
+  "subscription_status": "inactive",
+  "ai_memory": {
+    "focus_counts": {},
+    "preferred_topics": [],
+    "remembered_notes": [],
+    "recent_products": [],
+    "updated_at": null
+  },
+  "id": "bc8e5da4-1548-4a38-96e3-6536c05a48d6",
+  "email": "shamils.j75@gmail.com",
+  "full_name": "shamils.j75@gmail.com",
+  "avatar_url": null,
+  "role": "freelancer",
+  "created_at": "2026-04-06T06:47:15.031508+00:00",
+  "updated_at": "2026-04-06T06:47:15.031508+00:00"
+}

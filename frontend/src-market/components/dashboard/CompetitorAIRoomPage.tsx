@@ -136,6 +136,10 @@ export const CompetitorAIRoomPage = ({
   const guestId = useMemo(() => getGuestId(), []);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
     const raw = window.localStorage.getItem('lastSimulationResult');
     if (!raw) {
       return;
@@ -250,9 +254,9 @@ export const CompetitorAIRoomPage = ({
     return (
       <div className="space-y-8">
         <div className="planet-title-block">
-          <h1 className="planet-title-heading">MARS</h1>
           <p className="planet-title-subtitle">Chamber of Strategy</p>
           <div className="planet-title-rule" />
+          <h1 className="planet-title-heading">MARS</h1>
         </div>
       </div>
     );
@@ -267,9 +271,9 @@ export const CompetitorAIRoomPage = ({
   return (
     <div className="space-y-8">
       <div className="planet-title-block">
-        <h1 className="planet-title-heading">MARS</h1>
         <p className="planet-title-subtitle">Chamber of Strategy</p>
         <div className="planet-title-rule" />
+        <h1 className="planet-title-heading">MARS</h1>
       </div>
       <motion.section {...sectionMotion}>
         <Card>
@@ -323,90 +327,90 @@ export const CompetitorAIRoomPage = ({
         </div>
       ) : null}
 
-      <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-[0.82fr,1.18fr]">
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-1">
-            <Card>
-              <p style={labelStyle}>Current success</p>
-              <p style={valueStyle}>{formatPercent(analysis.success_probability.current)}</p>
-              <p style={bodyStyle}>Current win-rate window for this market run.</p>
-            </Card>
-            <Card>
-              <p style={labelStyle}>Visible upside</p>
-              <p style={valueStyle}>{formatPercent(potentialLift)}</p>
-              <p style={bodyStyle}>Additional modeled success available if the visible mistakes stay uncorrected.</p>
-            </Card>
-            <Card>
-              <p style={labelStyle}>Read confidence</p>
-              <p style={valueStyle}>{analysis.confidence_score}/100</p>
-              <p style={bodyStyle}>
-                {analysis.competition_level} competition with evidence grounded in the current simulation.
-              </p>
-            </Card>
-          </div>
-
+      <motion.section {...sectionMotion} className="grid gap-6">
+        <div className="grid gap-4 md:grid-cols-3">
           <Card>
-            <div className="flex items-center gap-3">
-              <Target className="h-5 w-5 text-white" />
-              <div>
-                <p style={labelStyle}>Lead exploit</p>
-                <h3 style={{ ...valueStyle, fontSize: '2.2rem' }}>
-                  {leadMistake ? leadMistake.mistake : 'No dominant mistake yet'}
-                </h3>
-              </div>
+            <p style={labelStyle}>Current success</p>
+            <p style={valueStyle}>{formatPercent(analysis.success_probability.current)}</p>
+            <p style={bodyStyle}>Current win-rate window for this market run.</p>
+          </Card>
+          <Card>
+            <p style={labelStyle}>Visible upside</p>
+            <p style={valueStyle}>{formatPercent(potentialLift)}</p>
+            <p style={bodyStyle}>Additional modeled success available if the visible mistakes stay uncorrected.</p>
+          </Card>
+          <Card>
+            <p style={labelStyle}>Read confidence</p>
+            <p style={valueStyle}>{analysis.confidence_score}/100</p>
+            <p style={bodyStyle}>
+              {analysis.competition_level} competition with evidence grounded in the current simulation.
+            </p>
+          </Card>
+        </div>
+
+        <Card>
+          <div className="flex items-center gap-3">
+            <Target className="h-5 w-5 text-white" />
+            <div>
+              <p style={labelStyle}>Lead exploit</p>
+              <h3 style={{ ...valueStyle, fontSize: '2.2rem' }}>
+                {leadMistake ? leadMistake.mistake : 'No dominant mistake yet'}
+              </h3>
             </div>
+          </div>
+        </Card>
 
-            <div className="mt-6 space-y-4">
-              <Card>
-                <p style={labelStyle}>Memory focus</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {preferredTopics.length ? (
-                    preferredTopics.map((topic) => (
-                      <span
-                        key={topic}
-                        style={{
-                          ...bodyStyle,
-                          marginTop: 0,
-                          border: '1px solid rgba(255,255,255,0.08)',
-                          borderRadius: '999px',
-                          padding: '0.35rem 0.7rem',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.18em',
-                        }}
-                      >
-                        {topic}
-                      </span>
-                    ))
-                  ) : (
-                    <p style={bodyStyle}>The backend memory is still warming up.</p>
-                  )}
-                </div>
-              </Card>
+        <div className="grid gap-6">
+          <div className="grid w-full gap-6 md:grid-cols-2">
+            <Card>
+              <p style={labelStyle}>Memory focus</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {preferredTopics.length ? (
+                  preferredTopics.map((topic) => (
+                    <span
+                      key={topic}
+                      style={{
+                        ...bodyStyle,
+                        marginTop: 0,
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        borderRadius: '999px',
+                        padding: '0.35rem 0.7rem',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.18em',
+                      }}
+                    >
+                      {topic}
+                    </span>
+                  ))
+                ) : (
+                  <p style={bodyStyle}>The backend memory is still warming up.</p>
+                )}
+              </div>
+            </Card>
 
-              <Card>
-                <div className="flex items-center gap-3">
-                  <BrainCircuit className="h-4.5 w-4.5 text-white" />
-                  <p style={labelStyle}>Remembered notes</p>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {rememberedNotes.length ? (
-                    rememberedNotes.slice(0, 3).map((item) => (
-                      <p key={`${item.recorded_at ?? 'note'}-${item.note}`} style={bodyStyle}>
-                        {item.note}
-                      </p>
-                    ))
-                  ) : (
-                    <p style={bodyStyle}>
-                      Tell the strategist things like "remember that our audience is premium buyers" and it will keep
-                      that note in backend memory.
+            <Card>
+              <div className="flex items-center gap-3">
+                <BrainCircuit className="h-4.5 w-4.5 text-white" />
+                <p style={labelStyle}>Remembered notes</p>
+              </div>
+              <div className="mt-3 space-y-2">
+                {rememberedNotes.length ? (
+                  rememberedNotes.slice(0, 3).map((item) => (
+                    <p key={`${item.recorded_at ?? 'note'}-${item.note}`} style={bodyStyle}>
+                      {item.note}
                     </p>
-                  )}
-                </div>
-              </Card>
+                  ))
+                ) : (
+                  <p style={bodyStyle}>
+                    Tell the strategist things like "remember that our audience is premium buyers" and it will keep
+                    that note in backend memory.
+                  </p>
+                )}
+              </div>
 
-              <Card>
+              <div className="mt-4 border-t border-white/8 pt-4">
                 <p style={labelStyle}>Recent products in memory</p>
-                <div className="mt-3 space-y-2">
+                <div className="mt-2 space-y-2">
                   {recentProducts.length ? (
                     recentProducts.slice(0, 3).map((item) => (
                       <p
@@ -420,101 +424,101 @@ export const CompetitorAIRoomPage = ({
                     <p style={bodyStyle}>No cross-run memory trail yet.</p>
                   )}
                 </div>
-              </Card>
-            </div>
-          </Card>
-        </div>
-
-        <Card>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p style={labelStyle}>Conversation</p>
-              <h3 style={{ ...valueStyle, fontSize: '2.2rem' }}>Competitor strategist</h3>
-              <p style={bodyStyle}>
-                Ask about pricing, ranking, audience fit, discovery, positioning, warnings, or next steps. This
-                advisor now persists the thread by run and remembers your focus areas across sessions.
-              </p>
-            </div>
-            <div className="glass-chip">
-              <Sparkles className="h-4 w-4" />
-              {guestMode ? 'Guest memory active' : 'User memory active'}
-            </div>
+              </div>
+            </Card>
           </div>
 
-          <Card className="mt-6 h-[32rem] overflow-y-auto">
-            <div className="space-y-4">
-              {loadingSession && !session.messages.length ? (
-                <Card>
-                  <p style={bodyStyle}>Loading saved memory and conversation history for this run...</p>
-                </Card>
-              ) : null}
+          <Card className="w-full">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p style={labelStyle}>Conversation</p>
+                <h3 style={{ ...valueStyle, fontSize: '2.2rem' }}>Competitor strategist</h3>
+                <p style={bodyStyle}>
+                  Ask about pricing, ranking, audience fit, discovery, positioning, warnings, or next steps. This
+                  advisor now persists the thread by run and remembers your focus areas across sessions.
+                </p>
+              </div>
+              <div className="glass-chip">
+                <Sparkles className="h-4 w-4" />
+                {guestMode ? 'Guest memory active' : 'User memory active'}
+              </div>
+            </div>
 
-              {session.messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.role === 'assistant' ? 'justify-start' : 'justify-end'}`}
-                >
+            <Card className="mt-6 min-h-[400px] max-h-[600px] overflow-y-auto">
+              <div className="space-y-4">
+                {loadingSession && !session.messages.length ? (
+                  <Card>
+                    <p style={bodyStyle}>Loading saved memory and conversation history for this run...</p>
+                  </Card>
+                ) : null}
+
+                {session.messages.map((message) => (
                   <div
-                    className={`max-w-[88%] rounded-[1.6rem] px-5 py-4 ${message.role === 'assistant'
-                      ? 'border border-white/10 bg-white/[0.05] text-white'
-                      : 'border border-emerald-200/10 bg-emerald-300/10 text-emerald-50'
-                      }`}
+                    key={message.id}
+                    className={`flex ${message.role === 'assistant' ? 'justify-start' : 'justify-end'}`}
                   >
-                    <div className="mb-3 flex items-center gap-2 text-[0.68rem] uppercase tracking-[0.22em] text-white/42">
-                      {message.role === 'assistant' ? <Bot className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-                      {message.role === 'assistant' ? 'Strategist' : 'You'}
-                    </div>
-                    <p
-                      className={`whitespace-pre-wrap text-sm leading-7 ${message.role === 'assistant' ? 'text-white/92' : 'text-emerald-50'
+                    <div
+                      className={`max-w-[88%] rounded-[1.6rem] px-5 py-4 ${message.role === 'assistant'
+                        ? 'border border-white/10 bg-white/[0.05] text-white'
+                        : 'border border-emerald-200/10 bg-emerald-300/10 text-emerald-50'
                         }`}
                     >
-                      {message.content}
-                    </p>
+                      <div className="mb-3 flex items-center gap-2 text-[0.68rem] uppercase tracking-[0.22em] text-white/42">
+                        {message.role === 'assistant' ? <Bot className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                        {message.role === 'assistant' ? 'Strategist' : 'You'}
+                      </div>
+                      <p
+                        className={`whitespace-pre-wrap text-sm leading-7 ${message.role === 'assistant' ? 'text-white/92' : 'text-emerald-50'
+                          }`}
+                      >
+                        {message.content}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
-            </div>
-          </Card>
+                ))}
+                <div ref={messagesEndRef} />
+              </div>
+            </Card>
 
-          {quickPrompts.length ? (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {quickPrompts.map((prompt) => (
+            {quickPrompts.length ? (
+              <div className="mt-5 flex w-full flex-wrap gap-3">
+                {quickPrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={sending || loadingSession}
+                    onClick={() => void askQuestion(prompt)}
+                    className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm text-white/72 transition hover:bg-white/[0.1] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <form onSubmit={handleSubmit} className="mt-5 w-full space-y-4">
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Ask anything about competitor mistakes, pricing gaps, ranking pressure, or tell the AI what to remember..."
+                className="market-input min-h-[8.5rem] w-full resize-none"
+              />
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm leading-7 text-white/46">
+                  Try "remember that our audience is premium buyers" or "what do you remember about my strategy focus?"
+                </p>
                 <button
-                  key={prompt}
-                  type="button"
-                  disabled={sending || loadingSession}
-                  onClick={() => void askQuestion(prompt)}
-                  className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm text-white/72 transition hover:bg-white/[0.1] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+                  type="submit"
+                  disabled={!draft.trim() || sending || loadingSession}
+                  className="inline-flex items-center justify-center gap-3 rounded-full border border-white/12 bg-white/[0.08] px-5 py-4 text-sm font-medium text-white transition hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {prompt}
+                  <SendHorizonal className="h-4 w-4" />
+                  {sending ? 'Thinking...' : 'Ask strategist'}
                 </button>
-              ))}
-            </div>
-          ) : null}
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask anything about competitor mistakes, pricing gaps, ranking pressure, or tell the AI what to remember..."
-              className="market-input min-h-[8.5rem] resize-none"
-            />
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm leading-7 text-white/46">
-                Try "remember that our audience is premium buyers" or "what do you remember about my strategy focus?"
-              </p>
-              <button
-                type="submit"
-                disabled={!draft.trim() || sending || loadingSession}
-                className="inline-flex items-center justify-center gap-3 rounded-full border border-white/12 bg-white/[0.08] px-5 py-4 text-sm font-medium text-white transition hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <SendHorizonal className="h-4 w-4" />
-                {sending ? 'Thinking...' : 'Ask strategist'}
-              </button>
-            </div>
-          </form>
-        </Card>
+              </div>
+            </form>
+          </Card>
+        </div>
       </motion.section>
 
       <motion.section {...sectionMotion}>

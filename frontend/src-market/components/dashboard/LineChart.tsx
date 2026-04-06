@@ -10,7 +10,12 @@ type LineChartProps = {
 };
 
 export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [tooltip, setTooltip] = useState<{
+    x: number;
+    y: number;
+    value: number;
+    label: string;
+  } | null>(null);
 
   if (!data.length) {
     return (
@@ -47,9 +52,10 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
       .join(' ')} L ${coordinates[coordinates.length - 1].x} ${height - padding} Z`
     : '';
   const latestValue = values[values.length - 1] ?? 0;
-  const activeIndex = hoveredIndex;
-  const activeCoordinate = activeIndex !== null ? coordinates[activeIndex] : null;
-  const activeValue = activeIndex !== null ? values[activeIndex] : null;
+  const dataPoints = data.map((entry, index) => ({
+    label: `D${entry.day ?? index + 1}`,
+    value: Number(entry[field] ?? 0),
+  }));
   const gridLinesX = Array.from(
     { length: Math.floor((width - padding * 2) / 50) + 1 },
     (_, index) => padding + index * 50,
@@ -74,160 +80,194 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
 
   return (
     <div className="glass-card rounded-[1.8rem] p-4">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-72 w-full">
-        <defs>
-          <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="rgba(229,231,235,0.08)" stopOpacity="1" />
-            <stop offset="100%" stopColor="rgba(229,231,235,0)" stopOpacity="1" />
-          </linearGradient>
-        </defs>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-72 w-full"
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const normalizedX = (mouseX / rect.width) * width;
+            const index = Math.round(((normalizedX - padding) / Math.max(width - padding * 2, 1)) * (data.length - 1));
+            const clamped = Math.max(0, Math.min(data.length - 1, index));
+            const point = dataPoints[clamped];
+            const safeSpan = maxValue - minValue || 1;
+            setTooltip({
+              x: padding + (clamped / Math.max(data.length - 1, 1)) * (width - padding * 2),
+              y: height - padding - ((point.value - minValue) / safeSpan) * (height - padding * 2),
+              value: point.value,
+              label: point.label ?? String(clamped),
+            });
+          }}
+          onMouseLeave={() => setTooltip(null)}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="rgba(229,231,235,0.08)" stopOpacity="1" />
+              <stop offset="100%" stopColor="rgba(229,231,235,0)" stopOpacity="1" />
+            </linearGradient>
+          </defs>
 
-        <rect
-          x={padding}
-          y={padding}
-          width={Math.max(width - padding * 2, 0)}
-          height={Math.max(height - padding * 2, 0)}
-          fill="#07070F"
-        />
+          <rect
+            x={padding}
+            y={padding}
+            width={Math.max(width - padding * 2, 0)}
+            height={Math.max(height - padding * 2, 0)}
+            fill="#07070F"
+          />
 
-        {gridLinesX.map((x) => (
+          {gridLinesX.map((x) => (
+            <line
+              key={`grid-x-${x}`}
+              x1={x}
+              x2={x}
+              y1={padding}
+              y2={height - padding}
+              stroke="rgba(255,255,255,0.03)"
+            />
+          ))}
+
+          {gridLinesY.map((y) => (
+            <line
+              key={`grid-y-${y}`}
+              x1={padding}
+              x2={width - padding}
+              y1={y}
+              y2={y}
+              stroke="rgba(255,255,255,0.03)"
+            />
+          ))}
+
           <line
-            key={`grid-x-${x}`}
-            x1={x}
-            x2={x}
+            x1={padding}
+            x2={padding}
             y1={padding}
             y2={height - padding}
-            stroke="rgba(255,255,255,0.03)"
+            stroke="rgba(255,255,255,0.05)"
           />
-        ))}
-
-        {gridLinesY.map((y) => (
           <line
-            key={`grid-y-${y}`}
             x1={padding}
             x2={width - padding}
-            y1={y}
-            y2={y}
-            stroke="rgba(255,255,255,0.03)"
+            y1={height - padding}
+            y2={height - padding}
+            stroke="rgba(255,255,255,0.05)"
           />
-        ))}
 
-        <line
-          x1={padding}
-          x2={padding}
-          y1={padding}
-          y2={height - padding}
-          stroke="rgba(255,255,255,0.05)"
-        />
-        <line
-          x1={padding}
-          x2={width - padding}
-          y1={height - padding}
-          y2={height - padding}
-          stroke="rgba(255,255,255,0.05)"
-        />
+          {yTicks.map((tick, index) => {
+            const y = height - padding - ((tick - minValue) / span) * (height - padding * 2);
+            return (
+              <text
+                key={`tick-${index}`}
+                x={padding - 8}
+                y={y + 4}
+                textAnchor="end"
+                fill="rgba(255,255,255,0.25)"
+                fontSize="9.6"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                {tick.toFixed(field === 'revenue' ? 0 : 1)}
+              </text>
+            );
+          })}
 
-        {yTicks.map((tick, index) => {
-          const y = height - padding - ((tick - minValue) / span) * (height - padding * 2);
-          return (
+          <motion.path
+            d={areaPath}
+            fill={`url(#${gradientId})`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.8, ease: 'easeOut' }}
+          />
+
+          <motion.path
+            d={linePath}
+            fill="none"
+            stroke="#E5E7EB"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 1.4, ease: 'easeOut' }}
+          />
+
+          {coordinates.slice(1).map((point, index) => {
+            const previous = coordinates[index];
+            const color = segmentColor(index + 1);
+            return (
+              <path
+                key={`segment-${index}`}
+                d={`M ${previous.x} ${previous.y} L ${point.x} ${point.y}`}
+                fill="none"
+                stroke={color}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeOpacity={1}
+              />
+            );
+          })}
+
+          {coordinates.map((point, index) => (
+            <circle
+              key={`${data[index].day}-${field}`}
+              cx={point.x}
+              cy={point.y}
+              r={3}
+              fill={segmentColor(index)}
+            />
+          ))}
+
+          {coordinates.map((point, index) => (
             <text
-              key={`tick-${index}`}
-              x={padding - 8}
-              y={y + 4}
-              textAnchor="end"
+              key={`x-day-${data[index].day}`}
+              x={point.x}
+              y={height - 8}
+              textAnchor="middle"
               fill="rgba(255,255,255,0.25)"
               fontSize="9.6"
               fontFamily="JetBrains Mono, monospace"
             >
-              {tick.toFixed(field === 'revenue' ? 0 : 1)}
+              D{data[index].day}
             </text>
-          );
-        })}
-
-        <motion.path
-          d={areaPath}
-          fill={`url(#${gradientId})`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.8, ease: 'easeOut' }}
-        />
-
-        <motion.path
-          d={linePath}
-          fill="none"
-          stroke="#E5E7EB"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.4, ease: 'easeOut' }}
-        />
-
-        {coordinates.slice(1).map((point, index) => {
-          const previous = coordinates[index];
-          const color = segmentColor(index + 1);
-          return (
-            <path
-              key={`segment-${index}`}
-              d={`M ${previous.x} ${previous.y} L ${point.x} ${point.y}`}
-              fill="none"
-              stroke={color}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeOpacity={1}
-            />
-          );
-        })}
-
-        {coordinates.map((point, index) => (
-          <circle
-            key={`${data[index].day}-${field}`}
-            cx={point.x}
-            cy={point.y}
-            r={3}
-            fill={segmentColor(index)}
-            onMouseEnter={() => setHoveredIndex(index)}
-            onMouseLeave={() => setHoveredIndex(null)}
-          />
-        ))}
-
-        {activeCoordinate && activeValue !== null ? (
-          <g transform={`translate(${Math.min(activeCoordinate.x + 10, width - 120)}, ${Math.max(activeCoordinate.y - 42, 10)})`}>
-            <rect
-              width="110"
-              height="34"
-              rx="8"
-              fill="rgba(7,7,15,0.92)"
-              stroke="rgba(255,255,255,0.18)"
-            />
-            <text
-              x="10"
-              y="22"
-              fill="rgba(255,255,255,0.9)"
-              fontSize="9.6"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              {activeValue.toFixed(field === 'revenue' ? 0 : 2)}
-            </text>
-          </g>
-        ) : null}
-
-        {coordinates.map((point, index) => (
-          <text
-            key={`x-day-${data[index].day}`}
-            x={point.x}
-            y={height - 8}
-            textAnchor="middle"
-            fill="rgba(255,255,255,0.25)"
-            fontSize="9.6"
-            fontFamily="JetBrains Mono, monospace"
+          ))}
+        </svg>
+        {tooltip ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: `${(tooltip.x / width) * 100}%`,
+              top: `${(tooltip.y / height) * 100}%`,
+              transform: 'translate(-50%, calc(-100% - 12px))',
+              background: 'rgba(10,10,12,0.92)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '8px',
+              padding: '0.4rem 0.75rem',
+              pointerEvents: 'none',
+              zIndex: 10,
+            }}
           >
-            D{data[index].day}
-          </text>
-        ))}
-      </svg>
+            <div
+              style={{
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.65rem',
+                color: 'rgba(255,255,255,0.4)',
+                letterSpacing: '0.1em',
+              }}
+            >
+              {tooltip.label}
+            </div>
+            <div
+              style={{
+                fontFamily: 'Bebas Neue, sans-serif',
+                fontSize: '1.1rem',
+                color: '#FFFFFF',
+              }}
+            >
+              {field === 'revenue' ? tooltip.value.toFixed(0) : tooltip.value.toFixed(2)}
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs uppercase tracking-[0.22em] text-white/38">
         <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-[0.68rem] tracking-[0.2em] text-white/55">

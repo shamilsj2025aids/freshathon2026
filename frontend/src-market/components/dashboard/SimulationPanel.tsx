@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Flame, Sparkles, Target } from 'lucide-react';
+import { Flame, Target } from 'lucide-react';
 import type { SimulationConfig } from '@/types';
 
 const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -67,11 +67,10 @@ export const SimulationPanel = ({
           <button
             type="button"
             onClick={() => onChange('mode', 'brutal')}
-            className={`rounded-[1.4rem] border p-4 text-left transition ${
-              activeMode === 'brutal'
-                ? 'border-amber-300/35 bg-amber-300/10 shadow-[0_0_40px_rgba(255,200,87,0.08)]'
-                : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-            }`}
+            className={`rounded-[1.4rem] border p-4 text-left transition ${activeMode === 'brutal'
+              ? 'border-amber-300/35 bg-amber-300/10 shadow-[0_0_40px_rgba(255,200,87,0.08)]'
+              : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+              }`}
           >
             <div className="flex items-center gap-3 text-white">
               <Flame className="h-4.5 w-4.5" />
@@ -85,11 +84,10 @@ export const SimulationPanel = ({
           <button
             type="button"
             onClick={() => onChange('mode', 'skill_matched')}
-            className={`rounded-[1.4rem] border p-4 text-left transition ${
-              activeMode === 'skill_matched'
-                ? 'border-cyan-300/35 bg-cyan-300/10 shadow-[0_0_40px_rgba(103,232,249,0.08)]'
-                : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-            }`}
+            className={`rounded-[1.4rem] border p-4 text-left transition ${activeMode === 'skill_matched'
+              ? 'border-cyan-300/35 bg-cyan-300/10 shadow-[0_0_40px_rgba(103,232,249,0.08)]'
+              : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+              }`}
           >
             <div className="flex items-center gap-3 text-white">
               <Target className="h-4.5 w-4.5" />
@@ -255,16 +253,48 @@ export const SimulationPanel = ({
                 type="checkbox"
                 checked={config.budget_constraint_enabled ?? true}
                 onChange={(event) => onChange('budget_constraint_enabled', event.target.checked)}
-                className="h-4 w-4 accent-white"
+                className="h-4 w-4"
+                style={{ accentColor: '#FFFFFF' }}
               />
             </label>
           </div>
         </div>
       </div>
 
-      <button type="button" onClick={() => void onSubmit()} disabled={running} className="system-button system-button--primary mt-8 w-full">
-        <Sparkles className="h-4 w-4" />
-        {running ? 'Running simulation...' : 'Run simulation'}
+      <button
+        type="button"
+        onClick={() => void onSubmit()}
+        disabled={running}
+        className="mt-8"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.6rem',
+          background: '#FFFFFF',
+          color: '#000000',
+          fontFamily: 'Bebas Neue, sans-serif',
+          fontSize: '1.4rem',
+          letterSpacing: '0.1em',
+          border: 'none',
+          borderRadius: '12px',
+          padding: '1.2rem',
+          width: '100%',
+          cursor: 'pointer',
+        }}
+      >
+        {running ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="inline-block h-4 w-4 animate-spin rounded-full"
+              style={{ border: '2px solid rgba(0,0,0,0.2)', borderTopColor: '#000000' }}
+            />
+            RUNNING...
+          </>
+        ) : (
+          'RUN SIMULATION'
+        )}
       </button>
 
       <AnimatePresence initial={false}>

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -9,12 +10,12 @@
   font-family: 'JetBrains Mono', monospace;
   --accent-primary: #FF6B00;
   --accent-secondary: #C084FC;
-  --accent-data: #00D4FF;
+  --accent-data: #FFFFFF;
   --bg-void: #030305;
   --bg-panel: rgba(8, 6, 14, 0.82);
   --bg-panel-strong: rgba(5, 4, 10, 0.94);
   --accent-cyan: var(--accent-data);
-  --accent-mint: #4ADE80;
+  --accent-mint: #FFFFFF;
   --accent-amber: #FBBF24;
   --accent-coral: #F87171;
   --line-soft: rgba(255, 255, 255, 0.1);
@@ -43,7 +44,9 @@ body {
   font-family: 'JetBrains Mono', monospace;
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   font-family: 'Bebas Neue', sans-serif;
   letter-spacing: 0.04em;
 }
@@ -53,8 +56,8 @@ body::before {
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(103, 232, 249, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(103, 232, 249, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 5rem 5rem;
   mask-image: radial-gradient(circle at center, black 36%, transparent 84%);
   pointer-events: none;
@@ -67,7 +70,7 @@ body::after {
   inset: auto 10% 3%;
   height: 10rem;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(124, 255, 178, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
   filter: blur(70px);
   pointer-events: none;
   opacity: 0.5;
@@ -77,6 +80,10 @@ button,
 input,
 textarea {
   font: inherit;
+}
+
+.auth-input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
 }
 
 ::selection {
@@ -109,7 +116,7 @@ textarea {
   top: 6rem;
   height: 16rem;
   width: 16rem;
-  background: rgba(83, 255, 182, 0.14);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .floating-radial-c {
@@ -128,7 +135,7 @@ textarea {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 28px 100px rgba(1, 7, 18, 0.46),
-    0 0 80px rgba(103, 232, 249, 0.05);
+    0 0 80px rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(22px);
 }
 
@@ -150,15 +157,15 @@ textarea {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background:
-    radial-gradient(circle at top right, rgba(103, 232, 249, 0.15), transparent 30%),
-    radial-gradient(circle at bottom left, rgba(124, 255, 178, 0.14), transparent 24%),
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.15), transparent 30%),
+    radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.14), transparent 24%),
     radial-gradient(circle at center, rgba(255, 255, 255, 0.05), transparent 46%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015)),
     rgba(7, 15, 29, 0.86);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 40px 120px rgba(1, 7, 18, 0.45),
-    0 0 90px rgba(103, 232, 249, 0.04);
+    0 0 90px rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(22px);
 }
 
@@ -168,7 +175,7 @@ textarea {
   inset: auto 8% -8%;
   height: 10rem;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(103, 232, 249, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
   filter: blur(34px);
   pointer-events: none;
 }
@@ -208,8 +215,8 @@ textarea {
 
 .future-shell__mesh {
   background:
-    radial-gradient(circle at center, rgba(103, 232, 249, 0.05), transparent 34%),
-    radial-gradient(circle at 16% 18%, rgba(124, 255, 178, 0.07), transparent 16%),
+    radial-gradient(circle at center, rgba(255, 255, 255, 0.05), transparent 34%),
+    radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 0.07), transparent 16%),
     radial-gradient(circle at 84% 22%, rgba(255, 200, 87, 0.08), transparent 20%),
     radial-gradient(circle at 50% 100%, rgba(22, 43, 88, 0.24), transparent 42%);
 }
@@ -237,14 +244,14 @@ textarea {
   inset: 8% auto auto -10%;
   height: 22rem;
   width: 22rem;
-  background: rgba(103, 232, 249, 0.18);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .future-shell__halo--b {
   inset: auto -6% 10% auto;
   height: 26rem;
   width: 24rem;
-  background: rgba(124, 255, 178, 0.16);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .future-shell__halo--c {
@@ -315,8 +322,8 @@ textarea {
   width: 2.2rem;
   height: 0.3rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(103, 232, 249, 0.4), rgba(124, 255, 178, 0.9));
-  box-shadow: 0 0 14px rgba(103, 232, 249, 0.18);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.9));
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.18);
 }
 
 .future-shell__content {
@@ -325,7 +332,14 @@ textarea {
   padding-top: 5rem;
 }
 
+.future-shell__content--flush {
+  padding-top: 0;
+}
+
 .planet-title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: 100%;
   text-align: center;
   padding-top: 6rem;
@@ -342,18 +356,31 @@ textarea {
 }
 
 .planet-title-subtitle {
-  margin: 0.5rem 0 0;
+  margin: 0;
   font-family: 'Playfair Display', serif;
   font-style: italic;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   color: rgba(255, 255, 255, 0.45);
 }
 
 .planet-title-rule {
-  width: 4rem;
+  width: 3rem;
   height: 1px;
-  margin: 1rem auto 0;
+  margin: 0.6rem auto;
   background: rgba(255, 255, 255, 0.15);
+}
+
+.creator-scroll-row::-webkit-scrollbar {
+  height: 8px;
+}
+
+.creator-scroll-row::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.creator-scroll-row::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
 }
 
 .metric-capsule {
@@ -376,7 +403,7 @@ textarea {
   inset: 0 auto 0 0;
   width: 0.2rem;
   background: linear-gradient(180deg, var(--accent-cyan), var(--accent-mint));
-  box-shadow: 0 0 20px rgba(103, 232, 249, 0.4);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
 }
 
 .control-hub-grid {
@@ -390,8 +417,8 @@ textarea {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background:
-    radial-gradient(circle at top right, rgba(103, 232, 249, 0.1), transparent 28%),
-    radial-gradient(circle at bottom left, rgba(124, 255, 178, 0.08), transparent 22%),
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.1), transparent 28%),
+    radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.08), transparent 22%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015)),
     rgba(5, 10, 21, 0.82);
   box-shadow:
@@ -434,23 +461,23 @@ textarea {
 
 .planet-dock__item:hover {
   transform: translateY(-2px);
-  border-color: rgba(103, 232, 249, 0.24);
+  border-color: rgba(255, 255, 255, 0.24);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 22px 56px rgba(0, 0, 0, 0.28),
-    0 0 36px rgba(103, 232, 249, 0.08);
+    0 0 36px rgba(255, 255, 255, 0.08);
 }
 
 .planet-dock__item--active {
-  border-color: rgba(124, 255, 178, 0.28);
+  border-color: rgba(255, 255, 255, 0.28);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)),
     rgba(6, 12, 24, 0.84);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 0 1px rgba(124, 255, 178, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
     0 24px 62px rgba(0, 0, 0, 0.32),
-    0 0 44px rgba(124, 255, 178, 0.08);
+    0 0 44px rgba(255, 255, 255, 0.08);
 }
 
 .planet-dock__icon {
@@ -463,7 +490,7 @@ textarea {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: white;
-  box-shadow: 0 0 20px rgba(103, 232, 249, 0.08);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.08);
 }
 
 .planet-dock__copy {
@@ -523,23 +550,23 @@ textarea {
 
 .room-node:hover {
   transform: translateY(-3px);
-  border-color: rgba(103, 232, 249, 0.28);
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 28px 70px rgba(1, 7, 18, 0.24),
-    0 0 50px rgba(103, 232, 249, 0.08);
+    0 0 50px rgba(255, 255, 255, 0.08);
 }
 
 .room-node--active {
-  border-color: rgba(124, 255, 178, 0.3);
+  border-color: rgba(255, 255, 255, 0.3);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.028)),
     rgba(8, 16, 31, 0.8);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px rgba(124, 255, 178, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
     0 24px 70px rgba(1, 7, 18, 0.28),
-    0 0 70px rgba(124, 255, 178, 0.08);
+    0 0 70px rgba(255, 255, 255, 0.08);
 }
 
 .room-node--static {
@@ -556,7 +583,7 @@ textarea {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
   color: white;
-  box-shadow: 0 0 24px rgba(103, 232, 249, 0.08);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.08);
 }
 
 .room-node__copy {
@@ -616,10 +643,16 @@ textarea {
 }
 
 .system-button--primary {
-  border: 1px solid rgba(103, 232, 249, 0.28);
-  background: linear-gradient(135deg, rgba(103, 232, 249, 0.95), rgba(124, 255, 178, 0.88));
-  color: #04101e;
-  box-shadow: 0 18px 50px rgba(103, 232, 249, 0.22);
+  background: #FFFFFF;
+  color: #000000;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  border: none;
+  border-radius: 12px;
+  padding: 1.1rem;
+  width: 100%;
+  cursor: pointer;
 }
 
 .system-button--secondary {
@@ -645,7 +678,7 @@ textarea {
   position: absolute;
   border-radius: 999px;
   filter: blur(46px);
-  background: radial-gradient(circle, rgba(103, 232, 249, 0.3), rgba(124, 255, 178, 0.12) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.12) 45%, transparent 72%);
 }
 
 .system-core__ring,
@@ -682,7 +715,7 @@ textarea {
     rgba(8, 16, 31, 0.92);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 60px rgba(103, 232, 249, 0.14);
+    0 0 60px rgba(255, 255, 255, 0.14);
 }
 
 .system-core__shell,
@@ -699,15 +732,15 @@ textarea {
 
 .system-core__shell--b {
   inset: 28%;
-  border: 1px solid rgba(103, 232, 249, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   transform: rotate(45deg);
 }
 
 .system-core__core {
   inset: 34%;
-  background: radial-gradient(circle, rgba(234, 246, 255, 0.96), rgba(103, 232, 249, 0.8) 36%, rgba(124, 255, 178, 0.22) 65%, transparent 80%);
+  background: radial-gradient(circle, rgba(234, 246, 255, 0.96), rgba(255, 255, 255, 0.8) 36%, rgba(255, 255, 255, 0.22) 65%, transparent 80%);
   filter: blur(1px);
-  box-shadow: 0 0 40px rgba(103, 232, 249, 0.42);
+  box-shadow: 0 0 40px rgba(255, 255, 255, 0.42);
 }
 
 .system-core__axis {
@@ -730,9 +763,7 @@ textarea {
   top: 50%;
   left: 50%;
   transform:
-    rotate(var(--orbit-angle))
-    translateX(calc(var(--node-distance) * 1px))
-    rotate(var(--orbit-angle-inverse));
+    rotate(var(--orbit-angle)) translateX(calc(var(--node-distance) * 1px)) rotate(var(--orbit-angle-inverse));
   transform-origin: center;
 }
 
@@ -839,15 +870,15 @@ textarea {
 }
 
 .system-core--analytics .system-core__halo {
-  background: radial-gradient(circle, rgba(103, 232, 249, 0.3), rgba(103, 232, 249, 0.16) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.16) 45%, transparent 72%);
 }
 
 .system-core--intelligence .system-core__halo {
-  background: radial-gradient(circle, rgba(124, 255, 178, 0.28), rgba(255, 200, 87, 0.12) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28), rgba(255, 200, 87, 0.12) 45%, transparent 72%);
 }
 
 .system-core--entry .system-core__halo {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.28), rgba(103, 232, 249, 0.12) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12) 45%, transparent 72%);
 }
 
 .nav-pill {
@@ -922,7 +953,7 @@ textarea {
   inset: auto 12% -12%;
   height: 4rem;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(83, 255, 182, 0.34), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.34), transparent 70%);
   filter: blur(28px);
   transform: translateZ(-70px);
 }
@@ -995,7 +1026,7 @@ textarea {
   bottom: 12%;
   height: 9rem;
   width: 10rem;
-  background: rgba(83, 255, 182, 0.3);
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .scene-copy {
@@ -1031,8 +1062,12 @@ textarea {
   width: 100%;
   height: 0.5rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(103, 232, 249, 0.34), rgba(124, 255, 178, 0.45));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.45));
   outline: none;
+}
+
+input[type=range] {
+  accent-color: #FFFFFF;
 }
 
 .market-range::-webkit-slider-thumb {
@@ -1043,7 +1078,7 @@ textarea {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: #ffffff;
-  box-shadow: 0 0 0 8px rgba(103, 232, 249, 0.08);
+  box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.08);
 }
 
 .market-range::-moz-range-thumb {
@@ -1058,13 +1093,14 @@ textarea {
 .market-range::-moz-range-track {
   height: 0.5rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(103, 232, 249, 0.34), rgba(124, 255, 178, 0.45));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.45));
 }
 
 @keyframes spin {
   from {
     transform: translate(-50%, -50%) rotate(0deg);
   }
+
   to {
     transform: translate(-50%, -50%) rotate(360deg);
   }
@@ -1074,6 +1110,7 @@ textarea {
   from {
     transform: translate(-50%, -50%) rotate(0deg);
   }
+
   to {
     transform: translate(-50%, -50%) rotate(-360deg);
   }

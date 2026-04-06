@@ -1,106 +1,31 @@
 {
   "patterns": {
     "audience_mismatch": {
-      "count": 187,
-      "mistake": "Cool Stuff Core is chasing the wrong audience for the current market pocket.",
-      "last_seen_at": "2026-04-05T16:57:40.211841+00:00",
-      "last_success_probability_delta": 0.048041887956886443
+      "count": 190,
+      "mistake": "Esporte Lazer Core is chasing the wrong audience for the current market pocket.",
+      "last_seen_at": "2026-04-06T05:32:30.767682+00:00",
+      "last_success_probability_delta": 0.05692974525113215
     },
     "weak_positioning": {
-      "count": 69,
-      "mistake": "Moveis Escritorio Core is visible, but its positioning is too weak to convert confidence into sales.",
-      "last_seen_at": "2026-04-05T16:57:40.211841+00:00",
-      "last_success_probability_delta": 0.026842114465979058
+      "count": 72,
+      "mistake": "Relogios Presentes Core is visible, but its positioning is too weak to convert confidence into sales.",
+      "last_seen_at": "2026-04-06T05:32:30.767682+00:00",
+      "last_success_probability_delta": 0.022711908990837217
     },
     "pricing_misalignment": {
-      "count": 305,
-      "mistake": "Moveis Escritorio Core is overpriced relative to its realized demand.",
-      "last_seen_at": "2026-04-05T16:57:40.211841+00:00",
-      "last_success_probability_delta": 0.06710156694576654
+      "count": 311,
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "last_seen_at": "2026-04-06T05:50:44.332254+00:00",
+      "last_success_probability_delta": 0.0724696758644626
     },
     "low_engagement_pattern": {
-      "count": 33,
-      "mistake": "Card Holder Signature has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
-      "last_seen_at": "2026-04-05T07:16:56.615529+00:00",
-      "last_success_probability_delta": 0.01900672311512091
+      "count": 36,
+      "mistake": "Hp Elite 8300 - Ordenador de sobremesa (Intel Core i5-3470, 8GB de RAM, Disco SSD de 240GB, Lector DVD, Windows 10 PRO ES 64) - Negro (Reacondicionado) has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
+      "last_seen_at": "2026-04-06T05:32:30.767682+00:00",
+      "last_success_probability_delta": 0.024504278
     }
   },
   "recent_mistakes": [
-    {
-      "pattern_key": "weak_positioning",
-      "mistake": "Cardholder Holly Value is visible, but its positioning is too weak to convert confidence into sales.",
-      "recorded_at": "2026-04-05T07:14:58.670998+00:00"
-    },
-    {
-      "pattern_key": "low_engagement_pattern",
-      "mistake": "Card Holder Signature has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
-      "recorded_at": "2026-04-05T07:14:58.670998+00:00"
-    },
-    {
-      "pattern_key": "audience_mismatch",
-      "mistake": "Amazon Basics High-Density Round Foam Roller for Exercise, Massage, Muscle Recovery - 12\", 18\", 24\", 36\" is chasing the wrong audience for the current market pocket.",
-      "recorded_at": "2026-04-05T07:15:09.623677+00:00"
-    },
-    {
-      "pattern_key": "pricing_misalignment",
-      "mistake": "TomCare Cube Storage 9-Cube Closet Organizer Shelves Plastic Storage Cube Organizer DIY Closet Organizer Storage Cabinet Modular Book Shelf Shelving for Bedroom Living Room Office Pure White is overpriced relative to its realized demand.",
-      "recorded_at": "2026-04-05T07:15:20.739307+00:00"
-    },
-    {
-      "pattern_key": "pricing_misalignment",
-      "mistake": "Aveeno Baby Mommy & Me Daily Bathtime Gift Set Including Baby Wash & Shampoo, Calming Baby Bath & Wash, Baby Moisturizing Lotion & Stress Relief Body Wash for Mom, Soap-Free, 4 Items is overpriced relative to its realized demand.",
-      "recorded_at": "2026-04-05T07:15:31.765809+00:00"
-    },
-    {
-      "pattern_key": "audience_mismatch",
-      "mistake": "Organic Nipple Butter Breastfeeding Cream by Earth Mama | Lanolin-free, Postpartum Essentials Safe for Nursing, Non-GMO Project Verified, 2-Fluid Ounce is chasing the wrong audience for the current market pocket.",
-      "recorded_at": "2026-04-05T07:15:31.765809+00:00"
-    },
-    {
-      "pattern_key": "pricing_misalignment",
-      "mistake": "Pcs Signature is overpriced relative to its realized demand.",
-      "recorded_at": "2026-04-05T07:16:09.714687+00:00"
-    },
-    {
-      "pattern_key": "weak_positioning",
-      "mistake": "ASUS TUF Gaming F15 FX506LH-HN042 - Port\u00e1til Gaming de 15.6\" FullHD 144Hz (Intel Core i5-10300H, 16GB RAM, 512GB SSD, NVIDIA GTX1650-4GB, Sin Sistema Operativo) Negro Hoguera - Teclado QWERTY espa\u00f1ol is visible, but its positioning is too weak to convert confidence into sales.",
-      "recorded_at": "2026-04-05T07:16:09.714687+00:00"
-    },
-    {
-      "pattern_key": "pricing_misalignment",
-      "mistake": "Tefal EasyFry 3in1 XXL Digital Air Fryer, Grill & Steamer 6.2L Capacity 7 Programs inc Dehydrator Black FW201 is overpriced relative to its realized demand.",
-      "recorded_at": "2026-04-05T07:16:21.450875+00:00"
-    },
-    {
-      "pattern_key": "audience_mismatch",
-      "mistake": "COSORI Air Fryer Oven with Rapid Air Circulation, 100 Recipes Cookbook, 3.5L Air Fryers for Home Use with One-Touch Digital Screen, 11 Cooking Presets, Nonstick Basket,Shake Remind, 1500W, White is chasing the wrong audience for the current market pocket.",
-      "recorded_at": "2026-04-05T07:16:21.450875+00:00"
-    },
-    {
-      "pattern_key": "pricing_misalignment",
-      "mistake": "PAW Patrol - \"Winter Warmers\" Adventskalender, exklusives Lizenzprodukt | Beauty Kalender zum Aufstellen f\u00fcr Fans der Serie, mit Kosmetik und Pflege \u00dcberraschungen f\u00fcr Kinder, mit tollem Zubeh\u00f6r is overpriced relative to its realized demand.",
-      "recorded_at": "2026-04-05T07:16:32.965242+00:00"
-    },
-    {
-      "pattern_key": "weak_positioning",
-      "mistake": "Beleza Saude Value is visible, but its positioning is too weak to convert confidence into sales.",
-      "recorded_at": "2026-04-05T07:16:32.965242+00:00"
-    },
-    {
-      "pattern_key": "audience_mismatch",
-      "mistake": "Teatime Funky Core is chasing the wrong audience for the current market pocket.",
-      "recorded_at": "2026-04-05T07:16:44.421936+00:00"
-    },
-    {
-      "pattern_key": "weak_positioning",
-      "mistake": "SmartyPants Prenatal Formula Daily Gummy Multivitamin: Vitamin C, D3, & Zinc for Immunity, Gluten Free, Folate, Omega 3 Fish Oil (DHA/EPA), 120 Count (30 Day Supply) is visible, but its positioning is too weak to convert confidence into sales.",
-      "recorded_at": "2026-04-05T07:16:44.421936+00:00"
-    },
-    {
-      "pattern_key": "low_engagement_pattern",
-      "mistake": "ASAKUKI 500ml Premium, Essential Oil Diffuser, 5 in 1 Ultrasonic Aromatherapy Fragrant Oil Humidifier Vaporizer, Timer and Auto-Off Safety Switch has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
-      "recorded_at": "2026-04-05T07:16:44.421936+00:00"
-    },
     {
       "pattern_key": "audience_mismatch",
       "mistake": "Silk Purse Value is chasing the wrong audience for the current market pocket.",
@@ -145,6 +70,81 @@
       "pattern_key": "weak_positioning",
       "mistake": "Moveis Escritorio Core is visible, but its positioning is too weak to convert confidence into sales.",
       "recorded_at": "2026-04-05T16:57:40.211841+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T02:01:21.545151+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T02:02:29.098343+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T02:09:31.106192+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T02:16:17.786160+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Esporte Lazer Core is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-06T05:29:34.839849+00:00"
+    },
+    {
+      "pattern_key": "low_engagement_pattern",
+      "mistake": "Hp Elite 8300 - Ordenador de sobremesa (Intel Core i5-3470, 8GB de RAM, Disco SSD de 240GB, Lector DVD, Windows 10 PRO ES 64) - Negro (Reacondicionado) has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
+      "recorded_at": "2026-04-06T05:29:34.839849+00:00"
+    },
+    {
+      "pattern_key": "weak_positioning",
+      "mistake": "Relogios Presentes Core is visible, but its positioning is too weak to convert confidence into sales.",
+      "recorded_at": "2026-04-06T05:29:34.839849+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Esporte Lazer Core is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-06T05:31:38.031414+00:00"
+    },
+    {
+      "pattern_key": "low_engagement_pattern",
+      "mistake": "Hp Elite 8300 - Ordenador de sobremesa (Intel Core i5-3470, 8GB de RAM, Disco SSD de 240GB, Lector DVD, Windows 10 PRO ES 64) - Negro (Reacondicionado) has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
+      "recorded_at": "2026-04-06T05:31:38.031414+00:00"
+    },
+    {
+      "pattern_key": "weak_positioning",
+      "mistake": "Relogios Presentes Core is visible, but its positioning is too weak to convert confidence into sales.",
+      "recorded_at": "2026-04-06T05:31:38.031414+00:00"
+    },
+    {
+      "pattern_key": "audience_mismatch",
+      "mistake": "Esporte Lazer Core is chasing the wrong audience for the current market pocket.",
+      "recorded_at": "2026-04-06T05:32:30.767682+00:00"
+    },
+    {
+      "pattern_key": "low_engagement_pattern",
+      "mistake": "Hp Elite 8300 - Ordenador de sobremesa (Intel Core i5-3470, 8GB de RAM, Disco SSD de 240GB, Lector DVD, Windows 10 PRO ES 64) - Negro (Reacondicionado) has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
+      "recorded_at": "2026-04-06T05:32:30.767682+00:00"
+    },
+    {
+      "pattern_key": "weak_positioning",
+      "mistake": "Relogios Presentes Core is visible, but its positioning is too weak to convert confidence into sales.",
+      "recorded_at": "2026-04-06T05:32:30.767682+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T05:42:44.795764+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T05:50:44.332254+00:00"
     }
   ]
 }

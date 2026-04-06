@@ -412,6 +412,10 @@ export const Dashboard = ({
   const [showBackgroundToast, setShowBackgroundToast] = useState(false);
   const [simulationSuccessMessage, setSimulationSuccessMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeView]);
+
   const persistSimulationResult = (nextResult: SimulationResult) => {
     try {
       window.localStorage.setItem('lastSimulationResult', JSON.stringify(nextResult));
@@ -706,9 +710,9 @@ export const Dashboard = ({
         ) : (
           <>
             <div className="planet-title-block">
-              <h1 className="planet-title-heading">EARTH</h1>
               <p className="planet-title-subtitle">Home of the ML Engine</p>
               <div className="planet-title-rule" />
+              <h1 className="planet-title-heading">EARTH</h1>
             </div>
             <div className="glass-panel overflow-hidden rounded-[2rem]">
               <SectionAccordionHeader title="Metrics" isOpen={metricsOpen} onClick={() => setMetricsOpen((prev) => !prev)} />
@@ -834,15 +838,34 @@ export const Dashboard = ({
                     >
                       <div className="p-4">
                         <div className="hero-surface rounded-[2.2rem] p-6">
-                          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-end">
-                            <div className="glass-card min-w-[16rem] rounded-[1.7rem] p-5">
-                              <p className="text-[0.68rem] uppercase tracking-[0.24em] text-white/38">Model briefing</p>
-                              <p className="mt-3 text-2xl font-semibold text-white">{formatTimestamp(modelInfo?.trained_at)}</p>
-                              <p className="mt-2 text-sm leading-7 text-white/55">
-                                {modelInfo?.recommendation_engine_enabled
-                                  ? `${modelInfo?.recommendation_catalog_size ?? 0} recommendation templates shaping discovery.`
-                                  : 'Recommendation layer is warming up.'}
-                              </p>
+                          <div className="grid gap-4 md:grid-cols-3">
+                            <div className="h-full" style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                              <div style={metricShineStyle} />
+                              <div style={metricContentStyle}>
+                                <p style={metricLabelStyle}>Model briefing</p>
+                                <p style={metricValueStyle}>{formatTimestamp(modelInfo?.trained_at)}</p>
+                                <p style={metricDescriptionStyle}>
+                                  {modelInfo?.recommendation_engine_enabled
+                                    ? `${modelInfo?.recommendation_catalog_size ?? 0} recommendation templates shaping discovery.`
+                                    : 'Recommendation layer is warming up.'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="h-full" style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                              <div style={metricShineStyle} />
+                              <div style={metricContentStyle}>
+                                <p style={metricLabelStyle}>Simulation status</p>
+                                <p style={metricValueStyle}>{running ? 'RUNNING' : 'READY'}</p>
+                                <p style={metricDescriptionStyle}>System primed for next market run</p>
+                              </div>
+                            </div>
+                            <div className="h-full" style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                              <div style={metricShineStyle} />
+                              <div style={metricContentStyle}>
+                                <p style={metricLabelStyle}>Data layer</p>
+                                <p style={metricValueStyle}>LIVE</p>
+                                <p style={metricDescriptionStyle}>1.2M real-behavior rows loaded</p>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -901,7 +924,7 @@ export const Dashboard = ({
                       {result ? formatCurrency(result.summary.total_revenue) : '$0'}
                     </span>
                   </div>
-                  <LineChart data={result?.daily_metrics ?? []} field="revenue" stroke="#53ffb6" fill="#53ffb6" />
+                  <LineChart data={result?.daily_metrics ?? []} field="revenue" stroke="#ffffff" fill="#ffffff" />
                 </div>
               </div>
             </motion.section>

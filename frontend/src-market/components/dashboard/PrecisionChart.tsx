@@ -39,7 +39,12 @@ export const PrecisionChart = ({
   points,
   valueFormatter,
 }: PrecisionChartProps) => {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [tooltip, setTooltip] = useState<{
+    x: number;
+    y: number;
+    value: number;
+    label: string;
+  } | null>(null);
 
   if (!points.length) {
     return (
@@ -57,7 +62,7 @@ export const PrecisionChart = ({
   const width = 920;
   const height = 360;
   const padding = 40;
-  const activeIndex = hoveredIndex ?? points.length - 1;
+  const activeIndex = points.length - 1;
   const values = points.map((point) => point.value);
   const maxValue = Math.max(...values, 1);
   const minValue = Math.min(...values, 0);
@@ -112,182 +117,228 @@ export const PrecisionChart = ({
       </div>
 
       <div className="mt-8 overflow-hidden rounded-[1.7rem] border border-white/8 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.01))] p-4">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-[22rem] w-full">
-          <defs>
-            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="rgba(229,231,235,0.08)" stopOpacity="1" />
-              <stop offset="100%" stopColor="rgba(229,231,235,0)" stopOpacity="1" />
-            </linearGradient>
-          </defs>
+        <div className="relative">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="h-[22rem] w-full"
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const mouseX = e.clientX - rect.left;
+              const normalizedX = (mouseX / rect.width) * width;
+              const index = Math.round(((normalizedX - padding) / Math.max(width - padding * 2, 1)) * (points.length - 1));
+              const clamped = Math.max(0, Math.min(points.length - 1, index));
+              const point = points[clamped];
+              const safeSpan = maxValue - minValue || 1;
+              setTooltip({
+                x: padding + (clamped / Math.max(points.length - 1, 1)) * (width - padding * 2),
+                y: height - padding - ((point.value - minValue) / safeSpan) * (height - padding * 2),
+                value: point.value,
+                label: point.label ?? String(clamped),
+              });
+            }}
+            onMouseLeave={() => setTooltip(null)}
+          >
+            <defs>
+              <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="rgba(229,231,235,0.08)" stopOpacity="1" />
+                <stop offset="100%" stopColor="rgba(229,231,235,0)" stopOpacity="1" />
+              </linearGradient>
+            </defs>
 
-          <rect
-            x={padding}
-            y={padding}
-            width={Math.max(width - padding * 2, 0)}
-            height={Math.max(height - padding * 2, 0)}
-            fill="#07070F"
-          />
+            <rect
+              x={padding}
+              y={padding}
+              width={Math.max(width - padding * 2, 0)}
+              height={Math.max(height - padding * 2, 0)}
+              fill="#07070F"
+            />
 
-          {gridLinesX.map((x) => (
+            {gridLinesX.map((x) => (
+              <line
+                key={`grid-x-${x}`}
+                x1={x}
+                x2={x}
+                y1={padding}
+                y2={height - padding}
+                stroke="rgba(255,255,255,0.03)"
+              />
+            ))}
+
+            {gridLinesY.map((y) => (
+              <line
+                key={`grid-y-${y}`}
+                x1={padding}
+                x2={width - padding}
+                y1={y}
+                y2={y}
+                stroke="rgba(255,255,255,0.03)"
+              />
+            ))}
+
             <line
-              key={`grid-x-${x}`}
-              x1={x}
-              x2={x}
+              x1={padding}
+              x2={padding}
               y1={padding}
               y2={height - padding}
-              stroke="rgba(255,255,255,0.03)"
+              stroke="rgba(255,255,255,0.05)"
             />
-          ))}
-
-          {gridLinesY.map((y) => (
             <line
-              key={`grid-y-${y}`}
               x1={padding}
               x2={width - padding}
-              y1={y}
-              y2={y}
-              stroke="rgba(255,255,255,0.03)"
+              y1={height - padding}
+              y2={height - padding}
+              stroke="rgba(255,255,255,0.05)"
             />
-          ))}
 
-          <line
-            x1={padding}
-            x2={padding}
-            y1={padding}
-            y2={height - padding}
-            stroke="rgba(255,255,255,0.05)"
-          />
-          <line
-            x1={padding}
-            x2={width - padding}
-            y1={height - padding}
-            y2={height - padding}
-            stroke="rgba(255,255,255,0.05)"
-          />
+            {tickValues.map((tick) => {
+              const y = height - padding - ((tick - minValue) / span) * (height - padding * 2);
+              return (
+                <g key={`${title}-${tick}`}>
+                  <text
+                    x={padding - 12}
+                    y={y + 4}
+                    fill="rgba(255,255,255,0.25)"
+                    fontSize="9.6"
+                    fontFamily="JetBrains Mono, monospace"
+                    textAnchor="end"
+                  >
+                    {valueFormatter(tick)}
+                  </text>
+                </g>
+              );
+            })}
 
-          {tickValues.map((tick) => {
-            const y = height - padding - ((tick - minValue) / span) * (height - padding * 2);
-            return (
-              <g key={`${title}-${tick}`}>
-                <text
-                  x={padding - 12}
-                  y={y + 4}
-                  fill="rgba(255,255,255,0.25)"
-                  fontSize="9.6"
-                  fontFamily="JetBrains Mono, monospace"
-                  textAnchor="end"
-                >
-                  {valueFormatter(tick)}
-                </text>
-              </g>
-            );
-          })}
+            <motion.path
+              d={areaPath}
+              fill={`url(#${gradientId})`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1.8, ease: 'easeOut' }}
+            />
 
-          <motion.path
-            d={areaPath}
-            fill={`url(#${gradientId})`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1.8, ease: 'easeOut' }}
-          />
+            <motion.path
+              d={linePath}
+              fill="none"
+              stroke="#E5E7EB"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.4, ease: 'easeOut' }}
+            />
 
-          <motion.path
-            d={linePath}
-            fill="none"
-            stroke="#E5E7EB"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 1.4, ease: 'easeOut' }}
-          />
-
-          {coordinates.slice(1).map((point, index) => {
-            const previous = coordinates[index];
-            const color = segmentColor(index + 1);
-            return (
-              <path
-                key={`segment-${title}-${index}`}
-                d={`M ${previous.x} ${previous.y} L ${point.x} ${point.y}`}
-                fill="none"
-                stroke={color}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeOpacity={1}
-              />
-            );
-          })}
-
-          {coordinates.map((point, index) => (
-            <g key={`${title}-${points[index].label}`}>
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r={3}
-                fill={segmentColor(index)}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
-              />
-              <rect
-                x={point.x - 18}
-                y={padding}
-                width={36}
-                height={height - padding * 2}
-                fill="transparent"
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
-              />
-            </g>
-          ))}
-
-          {activeCoordinate ? (
-            <>
-              <g transform={`translate(${Math.min(activeCoordinate.x + 12, width - 200)}, ${Math.max(activeCoordinate.y - 62, 18)})`}>
-                <rect
-                  width="176"
-                  height="52"
-                  rx="8"
-                  fill="rgba(7,7,15,0.92)"
-                  stroke="rgba(255,255,255,0.18)"
+            {coordinates.slice(1).map((point, index) => {
+              const previous = coordinates[index];
+              const color = segmentColor(index + 1);
+              return (
+                <path
+                  key={`segment-${title}-${index}`}
+                  d={`M ${previous.x} ${previous.y} L ${point.x} ${point.y}`}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeOpacity={1}
                 />
-                <text
-                  x="12"
-                  y="20"
-                  fill="rgba(255,255,255,0.55)"
-                  fontSize="9.6"
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  {activePoint.label}
-                </text>
-                <text
-                  x="12"
-                  y="37"
-                  fill="#ffffff"
-                  fontSize="11.2"
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  {valueFormatter(activePoint.value)}
-                </text>
-              </g>
-            </>
-          ) : null}
+              );
+            })}
 
-          {coordinates.map((point, index) => (
-            <text
-              key={`${title}-label-${points[index].label}`}
-              x={point.x}
-              y={height - 10}
-              fill="rgba(255,255,255,0.25)"
-              fontSize="9.6"
-              fontFamily="JetBrains Mono, monospace"
-              textAnchor="middle"
+            {coordinates.map((point, index) => (
+              <g key={`${title}-${points[index].label}`}>
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={3}
+                  fill={segmentColor(index)}
+                />
+              </g>
+            ))}
+
+            {activeCoordinate ? (
+              <>
+                <g transform={`translate(${Math.min(activeCoordinate.x + 12, width - 200)}, ${Math.max(activeCoordinate.y - 62, 18)})`}>
+                  <rect
+                    width="176"
+                    height="52"
+                    rx="8"
+                    fill="rgba(7,7,15,0.92)"
+                    stroke="rgba(255,255,255,0.18)"
+                  />
+                  <text
+                    x="12"
+                    y="20"
+                    fill="rgba(255,255,255,0.55)"
+                    fontSize="9.6"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {activePoint.label}
+                  </text>
+                  <text
+                    x="12"
+                    y="37"
+                    fill="#ffffff"
+                    fontSize="11.2"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {valueFormatter(activePoint.value)}
+                  </text>
+                </g>
+              </>
+            ) : null}
+
+            {coordinates.map((point, index) => (
+              <text
+                key={`${title}-label-${points[index].label}`}
+                x={point.x}
+                y={height - 10}
+                fill="rgba(255,255,255,0.25)"
+                fontSize="9.6"
+                fontFamily="JetBrains Mono, monospace"
+                textAnchor="middle"
+              >
+                {points[index].label}
+              </text>
+            ))}
+          </svg>
+          {tooltip ? (
+            <div
+              style={{
+                position: 'absolute',
+                left: `${(tooltip.x / width) * 100}%`,
+                top: `${(tooltip.y / height) * 100}%`,
+                transform: 'translate(-50%, calc(-100% - 12px))',
+                background: 'rgba(10,10,12,0.92)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '8px',
+                padding: '0.4rem 0.75rem',
+                pointerEvents: 'none',
+                zIndex: 10,
+              }}
             >
-              {points[index].label}
-            </text>
-          ))}
-        </svg>
+              <div
+                style={{
+                  fontFamily: 'JetBrains Mono, monospace',
+                  fontSize: '0.65rem',
+                  color: 'rgba(255,255,255,0.4)',
+                  letterSpacing: '0.1em',
+                }}
+              >
+                {tooltip.label}
+              </div>
+              <div
+                style={{
+                  fontFamily: 'Bebas Neue, sans-serif',
+                  fontSize: '1.1rem',
+                  color: '#FFFFFF',
+                }}
+              >
+                {valueFormatter(tooltip.value)}
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

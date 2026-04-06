@@ -366,9 +366,9 @@ const Starfield = () => {
   const brightPhases = useMemo(() => buildRandomArray(800, () => Math.random() * Math.PI * 2), []);
   const brightSpeeds = useMemo(() => buildRandomArray(800, () => 0.3 + Math.random() * 1.2), []);
 
-  const distantSizes = useMemo(() => buildRandomArray(6000, () => 0.022), []);
-  const midSizes = useMemo(() => buildRandomArray(2500, () => 0.035), []);
-  const brightSizes = useMemo(() => buildRandomArray(800, () => 0.045), []);
+  const distantSizes = useMemo(() => buildRandomArray(6000, () => 0.032), []);
+  const midSizes = useMemo(() => buildRandomArray(2500, () => 0.05), []);
+  const brightSizes = useMemo(() => buildRandomArray(800, () => 0.065), []);
 
   const distantMaterial = useMemo(
     () =>
@@ -423,15 +423,15 @@ const Starfield = () => {
     const time = state.clock.getElapsedTime();
 
     for (let i = 0; i < distantSizes.length; i += 1) {
-      distantSizes[i] = 0.022 + Math.sin(time * 0.2 * distantSpeeds[i] + distantPhases[i]) * 0.005;
+      distantSizes[i] = 0.032 + Math.sin(time * 0.2 * distantSpeeds[i] + distantPhases[i]) * 0.005;
     }
 
     for (let i = 0; i < midSizes.length; i += 1) {
-      midSizes[i] = 0.035 + Math.sin(time * 0.2 * midSpeeds[i] + midPhases[i]) * 0.005;
+      midSizes[i] = 0.05 + Math.sin(time * 0.2 * midSpeeds[i] + midPhases[i]) * 0.005;
     }
 
     for (let i = 0; i < brightSizes.length; i += 1) {
-      brightSizes[i] = 0.045 + Math.sin(time * brightSpeeds[i] + brightPhases[i]) * 0.025;
+      brightSizes[i] = 0.065 + Math.sin(time * brightSpeeds[i] + brightPhases[i]) * 0.03;
     }
 
     if (distantSizeRef.current) {
@@ -475,7 +475,7 @@ const Starfield = () => {
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" count={milkyWay.length / 3} array={milkyWay} itemSize={3} />
         </bufferGeometry>
-        <pointsMaterial color="#8899CC" size={0.016} opacity={0.28} transparent depthWrite={false} />
+        <pointsMaterial color="#8899CC" size={0.024} opacity={0.28} transparent depthWrite={false} />
       </points>
     </group>
   );

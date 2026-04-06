@@ -101,6 +101,10 @@ export const AnalyticsPage = ({
   const [storedResult, setStoredResult] = useState<SimulationResult | null>(null);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
     const raw = window.localStorage.getItem('lastSimulationResult');
     if (!raw) {
       return;
@@ -125,9 +129,9 @@ export const AnalyticsPage = ({
     return (
       <div className="space-y-8">
         <div className="planet-title-block">
-          <h1 className="planet-title-heading">MERCURY</h1>
           <p className="planet-title-subtitle">Observatory of the Market</p>
           <div className="planet-title-rule" />
+          <h1 className="planet-title-heading">MERCURY</h1>
         </div>
         <Card className="text-center">
           <p style={bodyStyle}>Awaiting first simulation run</p>
@@ -167,9 +171,9 @@ export const AnalyticsPage = ({
   return (
     <div className="space-y-8">
       <div className="planet-title-block">
-        <h1 className="planet-title-heading">MERCURY</h1>
         <p className="planet-title-subtitle">Observatory of the Market</p>
         <div className="planet-title-rule" />
+        <h1 className="planet-title-heading">MERCURY</h1>
       </div>
       <motion.section {...sectionMotion}>
         <Card>

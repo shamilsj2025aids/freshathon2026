@@ -14,7 +14,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const buildRedirectTo = () => {
   const redirect = new URL(window.location.origin);
-  redirect.searchParams.set('view', 'cockpit');
+  redirect.searchParams.set('view', 'sun');
   return redirect.toString();
 };
 
@@ -90,7 +90,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signInWithProvider = async (provider: 'google' | 'github') => {
-    sessionStorage.setItem('market-post-login-route', '#/cockpit');
+    sessionStorage.setItem('market-post-login-route', '#/');
     const redirectTo = buildRedirectTo();
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
@@ -107,7 +107,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signInWithMagicLink = async (email: string) => {
-    sessionStorage.setItem('market-post-login-route', '#/cockpit');
+    sessionStorage.setItem('market-post-login-route', '#/');
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {

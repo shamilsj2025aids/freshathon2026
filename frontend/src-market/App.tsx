@@ -36,6 +36,8 @@ const LoadingScreen = () => (
 export default function App() {
   const { user, loading, signInWithProvider, signInWithMagicLink } = useAuth();
   const { route, navigate } = useHashRoute();
+  const location = window.location;
+  const isAuthPage = route === 'auth' || location.pathname === '/auth';
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -48,6 +50,10 @@ export default function App() {
       setAuthError(decodeURIComponent(errorDescription.replace(/\+/g, ' ')));
     }
   }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [route]);
 
   useEffect(() => {
     if (!user) {
@@ -67,7 +73,7 @@ export default function App() {
           ? 'intelligence'
           : requestedView === 'analytics' || nextHash === '#/analytics'
             ? 'analytics'
-            : 'cockpit';
+            : 'sun';
       navigate(
         postAuthRoute,
         true
@@ -76,10 +82,21 @@ export default function App() {
   }, [navigate, route, user]);
 
   useEffect(() => {
-    if (!user && !guestMode && route !== 'auth' && route !== 'sun') {
-      navigate('auth', true);
+    if (loading) {
+      return;
     }
-  }, [guestMode, navigate, route, user]);
+
+    if (!user && !guestMode) {
+      if (route !== 'auth') {
+        navigate('auth', true);
+      }
+      return;
+    }
+
+    if (guestMode && route === 'auth') {
+      navigate('sun', true);
+    }
+  }, [guestMode, loading, navigate, route, user]);
 
   const handleProviderLogin = async (provider: 'google' | 'github') => {
     setBusy(true);
@@ -100,7 +117,7 @@ export default function App() {
     setAuthNotice(null);
     try {
       await signInWithMagicLink(email);
-      setAuthNotice(`Magic link sent to ${email}. Open the link from your email and you will land in the cockpit.`);
+      setAuthNotice(`Magic link sent to ${email}. Open the link from your email and you will land in the Sun lobby.`);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Unable to send magic link.');
     } finally {
@@ -112,7 +129,7 @@ export default function App() {
     setGuestMode(true);
     setAuthError(null);
     setAuthNotice(null);
-    navigate('cockpit');
+    navigate('sun');
   };
 
   const handleExitGuest = () => {
@@ -131,8 +148,16 @@ export default function App() {
 
   return (
     <>
-      <PlanetNav />
-      <FutureShell mode={shellMode}>
+      <div
+        style={
+          isAuthPage
+            ? { display: 'none', height: 0, margin: 0, padding: 0 }
+            : undefined
+        }
+      >
+        <PlanetNav />
+      </div>
+      <FutureShell mode={shellMode} disableTopPadding={isAuthPage}>
         {loading ? (
           <LoadingScreen />
         ) : (
@@ -145,7 +170,7 @@ export default function App() {
               transition={{ duration: 0.55, ease: 'easeOut' }}
             >
               <Suspense fallback={<LoadingScreen />}>
-                {route === 'sun' ? (
+                {route === 'sun' && (user || guestMode) ? (
                   <SunLobby />
                 ) : !user && !guestMode ? (
                   <AuthPage

@@ -1,5 +1,5 @@
-import { ArrowRight, Mail } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Mail } from 'lucide-react';
+import { useState } from 'react';
 
 type AuthPageProps = {
   busy: boolean;
@@ -19,17 +19,6 @@ export const AuthPage = ({
   onContinueAsGuest,
 }: AuthPageProps) => {
   const [email, setEmail] = useState('');
-  const stars = useMemo(
-    () =>
-      Array.from({ length: 50 }, (_, index) => ({
-        id: index,
-        top: `${Math.random() * 100}%`,
-        left: `${Math.random() * 100}%`,
-        size: 1 + Math.random(),
-        opacity: 0.45 + Math.random() * 0.55,
-      })),
-    [],
-  );
 
   const handleMagicLinkSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -44,191 +33,223 @@ export const AuthPage = ({
     <div
       style={{
         position: 'relative',
-        width: '100vw',
-        height: '100vh',
-        background: '#000000',
+        minHeight: '100vh',
+        width: '100%',
         overflow: 'hidden',
       }}
     >
-      <div style={{ position: 'absolute', inset: 0, background: '#000000' }}>
-        {stars.map((star) => (
-          <div
-            key={star.id}
-            style={{
-              position: 'absolute',
-              top: star.top,
-              left: star.left,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              borderRadius: '50%',
-              background: '#ffffff',
-              opacity: star.opacity,
-            }}
-          />
-        ))}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          zIndex: 0,
+        }}
+      >
+        <source src="/videos/gargantua.mp4" type="video/mp4" />
+      </video>
 
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '600px',
-            height: '600px',
-            transform: 'translate(-50%, -50%)',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(255,80,0,0.15), transparent 70%)',
-          }}
-        />
-
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '500px',
-            height: '500px',
-            transform: 'translate(-50%, -50%)',
-            borderRadius: '50%',
-            background: 'conic-gradient(from 0deg, #FF2200, #FF6B00, #FFAA00, #FF6B00, #FF2200, #880000, #FF2200)',
-            filter: 'blur(8px)',
-            animation: 'spin 8s linear infinite',
-            opacity: 0.85,
-          }}
-        />
-
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '212px',
-            height: '212px',
-            transform: 'translate(-50%, -50%)',
-            borderRadius: '50%',
-            border: '2px solid rgba(255,255,255,0.7)',
-            boxShadow: '0 0 20px rgba(255,255,255,0.3), 0 0 60px rgba(255,107,0,0.4)',
-            animation: 'spinReverse 14s linear infinite',
-            zIndex: 2,
-          }}
-        />
-
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '200px',
-            height: '200px',
-            transform: 'translate(-50%, -50%)',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, #000000 60%, transparent 100%)',
-            zIndex: 3,
-          }}
-        />
-      </div>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'rgba(0,0,0,0.45)',
+          zIndex: 1,
+        }}
+      />
 
       <div
         style={{
           position: 'absolute',
           inset: 0,
           zIndex: 10,
-          display: 'grid',
-          placeItems: 'center',
-          padding: '2rem 1.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingTop: '18vh',
+          paddingBottom: '8vh',
+          paddingLeft: '1.5rem',
+          paddingRight: '1.5rem',
+          overflowY: 'auto',
         }}
       >
-        <div style={{ width: 'min(100%, 32rem)', textAlign: 'center' }}>
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '420px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            gap: '0.65rem',
+            margin: '0 auto',
+          }}
+        >
           <h1
             style={{
-              margin: 0,
               fontFamily: 'Bebas Neue, sans-serif',
-              fontSize: '5rem',
-              lineHeight: 1,
+              fontSize: 'clamp(5rem, 14vw, 10rem)',
+              color: '#FFFFFF',
               letterSpacing: '0.08em',
-              color: '#ffffff',
-              textShadow: '0 0 40px rgba(255,107,0,0.6)',
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
+              marginBottom: '0.25rem',
+              textAlign: 'center',
+              textShadow: '0 4px 40px rgba(0,0,0,0.5)',
             }}
           >
-            ACCESS COCKPIT
+            COCKPIT
           </h1>
+
           <p
             style={{
-              margin: '0.6rem 0 1.7rem',
               fontFamily: 'Playfair Display, serif',
               fontStyle: 'italic',
-              fontSize: '1.1rem',
-              color: 'rgba(255,255,255,0.5)',
+              fontSize: '1.05rem',
+              color: 'rgba(255,255,255,0.6)',
+              marginBottom: '0.75rem',
+              textAlign: 'center',
             }}
           >
             Identify yourself to enter
           </p>
 
-          <div className="grid gap-3">
-            <button
-              type="button"
-              onClick={() => void onProviderLogin('google')}
-              disabled={busy}
-              className="system-button"
-              style={{
-                width: '100%',
-                border: '1px solid rgba(255,107,0,0.3)',
-                background: 'rgba(0,0,0,0.7)',
-                color: '#ffffff',
-              }}
-              onMouseOver={(event) => {
-                event.currentTarget.style.borderColor = 'rgba(255,107,0,0.7)';
-              }}
-              onMouseOut={(event) => {
-                event.currentTarget.style.borderColor = 'rgba(255,107,0,0.3)';
-              }}
-            >
-              Continue with Google
-            </button>
+          <div
+            style={{
+              width: '40px',
+              height: '1px',
+              background: 'rgba(255,255,255,0.25)',
+              margin: '1.5rem auto 3rem auto',
+            }}
+          />
 
-            <button
-              type="button"
-              onClick={() => void onProviderLogin('github')}
-              disabled={busy}
-              className="system-button"
-              style={{
-                width: '100%',
-                border: '1px solid rgba(255,107,0,0.3)',
-                background: 'rgba(0,0,0,0.7)',
-                color: '#ffffff',
-              }}
-              onMouseOver={(event) => {
-                event.currentTarget.style.borderColor = 'rgba(255,107,0,0.7)';
-              }}
-              onMouseOut={(event) => {
-                event.currentTarget.style.borderColor = 'rgba(255,107,0,0.3)';
-              }}
-            >
-              Continue with GitHub
-            </button>
+          <button
+            type="button"
+            onClick={() => void onProviderLogin('google')}
+            disabled={busy}
+            style={{
+              background: 'rgba(0,0,0,0.82)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '12px',
+              color: '#FFFFFF',
+              fontFamily: 'Bebas Neue, sans-serif',
+              fontSize: '1rem',
+              letterSpacing: '0.14em',
+              padding: '1.1rem 1.5rem',
+              width: '100%',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseOver={(event) => {
+              event.currentTarget.style.background = 'rgba(0,0,0,0.65)';
+              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)';
+            }}
+            onMouseOut={(event) => {
+              event.currentTarget.style.background = 'rgba(0,0,0,0.82)';
+              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+            }}
+          >
+            Continue with Google
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void onProviderLogin('github')}
+            disabled={busy}
+            style={{
+              background: 'rgba(0,0,0,0.82)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '12px',
+              color: '#FFFFFF',
+              fontFamily: 'Bebas Neue, sans-serif',
+              fontSize: '1rem',
+              letterSpacing: '0.14em',
+              padding: '1.1rem 1.5rem',
+              width: '100%',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseOver={(event) => {
+              event.currentTarget.style.background = 'rgba(0,0,0,0.65)';
+              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)';
+            }}
+            onMouseOut={(event) => {
+              event.currentTarget.style.background = 'rgba(0,0,0,0.82)';
+              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+            }}
+          >
+            Continue with GitHub
+          </button>
+
+          <div
+            style={{
+              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: '0.6rem',
+              letterSpacing: '0.28em',
+              color: 'rgba(255,255,255,0.35)',
+              textTransform: 'uppercase',
+              textAlign: 'center',
+              margin: '1rem 0',
+            }}
+          >
+            Email magic link
           </div>
 
-          <div className="my-6 flex items-center gap-4">
-            <div className="h-px flex-1 bg-white/10" />
-            <span className="text-[0.68rem] uppercase tracking-[0.26em] text-white/50">Email magic link</span>
-            <div className="h-px flex-1 bg-white/10" />
-          </div>
+          <form onSubmit={(event) => void handleMagicLinkSubmit(event)} style={{ width: '100%' }}>
+            <label style={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
+              <span
+                style={{
+                  fontFamily: 'JetBrains Mono, monospace',
+                  fontSize: '0.6rem',
+                  letterSpacing: '0.22em',
+                  color: 'rgba(255,255,255,0.4)',
+                  textTransform: 'uppercase',
+                  marginBottom: '0.4rem',
+                }}
+              >
+                Email address
+              </span>
 
-          <form onSubmit={(event) => void handleMagicLinkSubmit(event)} className="grid gap-3">
-            <label className="space-y-2 text-left">
-              <span className="text-sm text-white/75">Email address</span>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-white/60" />
+                <Mail
+                  className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2"
+                  style={{ color: 'rgba(255,255,255,0.4)' }}
+                />
                 <input
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@company.com"
                   autoComplete="email"
-                  className="market-input pl-12"
+                  className="auth-input"
                   style={{
-                    border: '1px solid rgba(255,107,0,0.3)',
-                    background: 'rgba(0,0,0,0.7)',
-                    color: '#ffffff',
+                    background: 'rgba(255,255,255,0.07)',
+                    backdropFilter: 'blur(12px)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: '12px',
+                    color: '#FFFFFF',
+                    fontFamily: 'JetBrains Mono, monospace',
+                    fontSize: '0.85rem',
+                    padding: '1rem 1.2rem',
+                    paddingLeft: '3rem',
+                    width: '100%',
+                    outline: 'none',
+                  }}
+                  onFocus={(event) => {
+                    event.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)';
+                    event.currentTarget.style.background = 'rgba(255,255,255,0.12)';
+                  }}
+                  onBlur={(event) => {
+                    event.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)';
+                    event.currentTarget.style.background = 'rgba(255,255,255,0.07)';
                   }}
                 />
               </div>
@@ -237,34 +258,64 @@ export const AuthPage = ({
             <button
               type="submit"
               disabled={busy || !email.trim()}
-              className="system-button"
               style={{
+                background: 'rgba(255,255,255,0.08)',
+                color: '#FFFFFF',
+                fontFamily: 'Bebas Neue, sans-serif',
+                fontSize: '1rem',
+                letterSpacing: '0.14em',
+                border: '1px solid rgba(255,255,255,0.15)',
+                backdropFilter: 'blur(12px)',
+                borderRadius: '12px',
+                padding: '1.1rem',
                 width: '100%',
-                border: '1px solid rgba(255,107,0,0.65)',
-                background: '#FF6B00',
-                color: '#000000',
-                fontWeight: 700,
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                marginTop: '0.65rem',
+              }}
+              onMouseOver={(event) => {
+                event.currentTarget.style.background = 'rgba(255,255,255,0.15)';
+                event.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)';
+              }}
+              onMouseOut={(event) => {
+                event.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                event.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)';
               }}
             >
               Send magic link
-              <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
           <button
             type="button"
             onClick={onContinueAsGuest}
-            className="system-button mt-4"
             style={{
+              background: 'transparent',
+              color: 'rgba(255,255,255,0.35)',
+              fontFamily: 'Bebas Neue, sans-serif',
+              fontSize: '0.9rem',
+              letterSpacing: '0.14em',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '12px',
+              padding: '1rem',
               width: '100%',
-              border: '1px solid rgba(255,107,0,0.3)',
-              background: 'rgba(0,0,0,0.7)',
-              color: '#ffffff',
+              cursor: 'pointer',
+              marginTop: '0.25rem',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseOver={(event) => {
+              event.currentTarget.style.color = 'rgba(255,255,255,0.65)';
+              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)';
+            }}
+            onMouseOut={(event) => {
+              event.currentTarget.style.color = 'rgba(255,255,255,0.35)';
+              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
             }}
           >
             Continue in guest mode
-            <ArrowRight className="h-4 w-4" />
           </button>
+
+          <div style={{ height: '6vh', minHeight: '3rem' }} />
 
           {authError ? (
             <div className="mt-6 rounded-[1.5rem] border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-100">
