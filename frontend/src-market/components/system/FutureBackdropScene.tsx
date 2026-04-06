@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Sparkles, Stars, useTexture } from '@react-three/drei';
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Float, useTexture } from '@react-three/drei';
+import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type { FutureShellMode } from './FutureShell';
 
@@ -29,12 +29,38 @@ type CameraStage = {
 
 type PlanetCameraMode = FutureShellMode | 'overview';
 
+const MERCURY_ORBIT_RADIUS = 4.5;
+const EARTH_ORBIT_RADIUS = 7.0;
+const MARS_ORBIT_RADIUS = 10.0;
+
+const MERCURY_START_ANGLE = Math.PI * 0.8;
+const EARTH_START_ANGLE = Math.PI * 0.3;
+const MARS_START_ANGLE = Math.PI * 1.4;
+
+const mercuryStartPosition: [number, number, number] = [
+  Math.cos(MERCURY_START_ANGLE) * MERCURY_ORBIT_RADIUS,
+  0,
+  Math.sin(MERCURY_START_ANGLE) * MERCURY_ORBIT_RADIUS,
+];
+
+const earthStartPosition: [number, number, number] = [
+  Math.cos(EARTH_START_ANGLE) * EARTH_ORBIT_RADIUS,
+  0,
+  Math.sin(EARTH_START_ANGLE) * EARTH_ORBIT_RADIUS,
+];
+
+const marsStartPosition: [number, number, number] = [
+  Math.cos(MARS_START_ANGLE) * MARS_ORBIT_RADIUS,
+  0,
+  Math.sin(MARS_START_ANGLE) * MARS_ORBIT_RADIUS,
+];
+
 const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
   entry: {
     key: 'entry',
     title: 'Sun',
     subtitle: 'Auth',
-    position: [0, 0.08, 0],
+    position: [0, 0, 0],
     size: 1.58,
     accent: '#ffca64',
     secondary: '#ff8d4d',
@@ -45,7 +71,7 @@ const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
     key: 'cockpit',
     title: 'Earth',
     subtitle: 'ML Engine',
-    position: [-3.3, -1.18, 0.92],
+    position: earthStartPosition,
     size: 0.92,
     accent: '#62b8ff',
     secondary: '#7cffb2',
@@ -56,7 +82,7 @@ const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
     key: 'analytics',
     title: 'Mercury',
     subtitle: 'Graph Room',
-    position: [2.58, 1.14, 0.28],
+    position: mercuryStartPosition,
     size: 0.54,
     accent: '#d8d8d8',
     secondary: '#b1946a',
@@ -67,7 +93,7 @@ const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
     key: 'intelligence',
     title: 'Mars',
     subtitle: 'AI Room',
-    position: [3.72, -1.52, -0.68],
+    position: marsStartPosition,
     size: 0.76,
     accent: '#ff8a67',
     secondary: '#ff5f6d',
@@ -78,24 +104,24 @@ const planetDefinitions: Record<PlanetKey, PlanetDefinition> = {
 
 const stageConfig: Record<PlanetCameraMode, CameraStage> = {
   overview: {
-    position: [0, 2.5, 14.0],
+    position: [0, 12, 18],
     target: [0, 0, 0],
   },
   entry: {
-    position: [0, 0.45, 8.8],
-    target: planetDefinitions.entry.position,
+    position: [0, 12, 18],
+    target: [0, 0, 0],
   },
   cockpit: {
-    position: [-1.18, -0.1, 6.65],
-    target: planetDefinitions.cockpit.position,
+    position: [earthStartPosition[0], earthStartPosition[1] + 2, earthStartPosition[2] + 5],
+    target: earthStartPosition,
   },
   analytics: {
-    position: [3.84, 1.54, 5.86],
-    target: planetDefinitions.analytics.position,
+    position: [mercuryStartPosition[0], mercuryStartPosition[1] + 2, mercuryStartPosition[2] + 4],
+    target: mercuryStartPosition,
   },
   intelligence: {
-    position: [4.92, -0.7, 5.42],
-    target: planetDefinitions.intelligence.position,
+    position: [marsStartPosition[0], marsStartPosition[1] + 2, marsStartPosition[2] + 6],
+    target: marsStartPosition,
   },
 };
 
@@ -105,7 +131,6 @@ const solarTexturePaths = {
   earthClouds: '/textures/solar/earth_clouds.jpg',
   mercury: '/textures/solar/mercury.jpg',
   mars: '/textures/solar/mars.jpg',
-  stars: '/textures/solar/stars_milky_way.jpg',
 } as const;
 
 useTexture.preload(solarTexturePaths.sun);
@@ -113,7 +138,6 @@ useTexture.preload(solarTexturePaths.earth);
 useTexture.preload(solarTexturePaths.earthClouds);
 useTexture.preload(solarTexturePaths.mercury);
 useTexture.preload(solarTexturePaths.mars);
-useTexture.preload(solarTexturePaths.stars);
 
 const atmosphereVertexShader = `
   varying float vIntensity;
@@ -140,17 +164,16 @@ const atmosphereFragmentShader = `
 `;
 
 const useSolarTextures = () => {
-  const [sun, earth, earthClouds, mercury, mars, stars] = useTexture([
+  const [sun, earth, earthClouds, mercury, mars] = useTexture([
     solarTexturePaths.sun,
     solarTexturePaths.earth,
     solarTexturePaths.earthClouds,
     solarTexturePaths.mercury,
     solarTexturePaths.mars,
-    solarTexturePaths.stars,
   ]);
 
   return useMemo(() => {
-    [sun, earth, earthClouds, mercury, mars, stars].forEach((texture) => {
+    [sun, earth, earthClouds, mercury, mars].forEach((texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 8;
     });
@@ -161,84 +184,331 @@ const useSolarTextures = () => {
       earthClouds,
       mercury,
       mars,
-      stars,
     };
-  }, [earth, earthClouds, mars, mercury, stars, sun]);
+  }, [earth, earthClouds, mars, mercury, sun]);
 };
 
-const CameraDirector = ({ mode }: { mode: FutureShellMode }) => {
+const CameraDirector = ({
+  mode,
+  earthPosition,
+  mercuryPosition,
+  marsPosition,
+}: {
+  mode: FutureShellMode;
+  earthPosition: MutableRefObject<THREE.Vector3>;
+  mercuryPosition: MutableRefObject<THREE.Vector3>;
+  marsPosition: MutableRefObject<THREE.Vector3>;
+}) => {
   const { camera } = useThree();
   const targetLook = useMemo(() => new THREE.Vector3(), []);
   const targetPosition = useMemo(() => new THREE.Vector3(), []);
   const desiredLook = useMemo(() => new THREE.Vector3(), []);
-  const overviewPosition = useMemo(() => new THREE.Vector3(...stageConfig.overview.position), []);
-  const activeModeRef = useRef<PlanetCameraMode>('overview');
-  const targetPlanetRef = useRef<FutureShellMode>('cockpit');
-  const phaseRef = useRef<0 | 1>(1);
+  const firstRender = useRef(true);
+  const overviewPosition = useMemo(() => new THREE.Vector3(0, 12, 18), []);
+  const overviewTarget = useMemo(() => new THREE.Vector3(0, 0, 0), []);
+  const earthOffset = useMemo(() => new THREE.Vector3(0, 2, 5), []);
+  const mercuryOffset = useMemo(() => new THREE.Vector3(0, 2, 4), []);
+  const marsOffset = useMemo(() => new THREE.Vector3(0, 2, 6), []);
+
+  const getTargets = (currentMode: FutureShellMode) => {
+    if (currentMode === 'entry') {
+      return {
+        position: overviewPosition,
+        lookAt: overviewTarget,
+      };
+    }
+
+    if (currentMode === 'cockpit') {
+      return {
+        position: earthPosition.current.clone().add(earthOffset),
+        lookAt: earthPosition.current,
+      };
+    }
+
+    if (currentMode === 'analytics') {
+      return {
+        position: mercuryPosition.current.clone().add(mercuryOffset),
+        lookAt: mercuryPosition.current,
+      };
+    }
+
+    return {
+      position: marsPosition.current.clone().add(marsOffset),
+      lookAt: marsPosition.current,
+    };
+  };
+
+  useEffect(() => {
+    const { position, lookAt } = getTargets(mode);
+    camera.position.copy(position);
+    targetPosition.copy(position);
+    desiredLook.copy(lookAt);
+    targetLook.copy(lookAt);
+    camera.lookAt(lookAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useFrame(() => {
-    const planetWindow = window as Window & {
-      __currentPlanetMode?: PlanetCameraMode;
-    };
-
-    const fallbackMode: PlanetCameraMode = mode === 'entry' ? 'overview' : mode;
-    const requestedMode: PlanetCameraMode = mode === 'entry'
-      ? 'overview'
-      : (planetWindow.__currentPlanetMode ?? fallbackMode);
-
-    if (activeModeRef.current !== requestedMode) {
-      activeModeRef.current = requestedMode;
-
-      if (requestedMode === 'overview') {
-        phaseRef.current = 1;
-      } else {
-        targetPlanetRef.current = requestedMode;
-        phaseRef.current = 0;
-      }
+    if (firstRender.current) {
+      firstRender.current = false;
+      const stage = stageConfig[mode];
+      camera.position.set(stage.position[0], stage.position[1], stage.position[2]);
+      targetPosition.set(stage.position[0], stage.position[1], stage.position[2]);
+      return;
     }
 
-    let stage: CameraStage;
-    let positionLerp = 0.05;
+    let positionLerp = 0.035;
 
-    if (requestedMode === 'overview') {
-      stage = stageConfig.overview;
-      positionLerp = 0.05;
-    } else if (phaseRef.current === 0) {
-      stage = stageConfig.overview;
-      positionLerp = 0.03;
-
-      if (camera.position.distanceTo(overviewPosition) < 0.8) {
-        phaseRef.current = 1;
-      }
+    if (mode === 'entry') {
+      targetPosition.copy(overviewPosition);
+      desiredLook.copy(overviewTarget);
+    } else if (mode === 'cockpit') {
+      targetPosition.copy(earthPosition.current).add(earthOffset);
+      desiredLook.copy(earthPosition.current);
+    } else if (mode === 'analytics') {
+      targetPosition.copy(mercuryPosition.current).add(mercuryOffset);
+      desiredLook.copy(mercuryPosition.current);
     } else {
-      stage = stageConfig[targetPlanetRef.current];
-      positionLerp = 0.04;
+      targetPosition.copy(marsPosition.current).add(marsOffset);
+      desiredLook.copy(marsPosition.current);
     }
 
-    targetPosition.set(...stage.position);
-    desiredLook.set(...stage.target);
     camera.position.lerp(targetPosition, positionLerp);
-    targetLook.lerp(desiredLook, 0.06);
+    targetLook.lerp(desiredLook, positionLerp);
     camera.lookAt(targetLook);
   });
 
   return null;
 };
 
+const buildSpherePositions = (count: number, minRadius: number, maxRadius: number) => {
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i += 1) {
+    const phi = Math.random() * Math.PI * 2;
+    const theta = Math.acos(2 * Math.random() - 1);
+    const radius = minRadius + Math.random() * (maxRadius - minRadius);
+
+    const sinTheta = Math.sin(theta);
+    positions[i * 3] = radius * sinTheta * Math.cos(phi);
+    positions[i * 3 + 1] = radius * Math.cos(theta);
+    positions[i * 3 + 2] = radius * sinTheta * Math.sin(phi);
+  }
+
+  return positions;
+};
+
+const buildMilkyWayPositions = (count: number, minRadius: number, maxRadius: number) => {
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = minRadius + Math.random() * (maxRadius - minRadius);
+    positions[i * 3] = Math.cos(angle) * radius;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 12;
+    positions[i * 3 + 2] = Math.sin(angle) * radius;
+  }
+
+  return positions;
+};
+
+const buildOrbitPoints = (radius: number, segments = 128) =>
+  Array.from({ length: segments + 1 }, (_, index) => {
+    const angle = (index / segments) * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+  });
+
+const buildRandomArray = (count: number, seed: () => number) => {
+  const values = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    values[i] = seed();
+  }
+  return values;
+};
+
+const starVertexShader = `
+  attribute float size;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = size * (300.0 / -mvPosition.z);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const starFragmentShader = `
+  uniform vec3 color;
+  uniform float opacity;
+
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    float alpha = 1.0 - smoothstep(0.3, 0.5, d);
+    gl_FragColor = vec4(color, alpha * opacity);
+  }
+`;
+
+const Starfield = () => {
+  const groupRef = useRef<THREE.Group>(null);
+  const distantSizeRef = useRef<THREE.BufferAttribute | null>(null);
+  const midSizeRef = useRef<THREE.BufferAttribute | null>(null);
+  const brightSizeRef = useRef<THREE.BufferAttribute | null>(null);
+
+  const distantStars = useMemo(() => buildSpherePositions(6000, 100, 150), []);
+  const midStars = useMemo(() => buildSpherePositions(2500, 80, 100), []);
+  const brightStars = useMemo(() => buildSpherePositions(800, 60, 80), []);
+  const milkyWay = useMemo(() => buildMilkyWayPositions(4000, 70, 130), []);
+
+  const distantPhases = useMemo(() => buildRandomArray(6000, () => Math.random() * Math.PI * 2), []);
+  const distantSpeeds = useMemo(() => buildRandomArray(6000, () => 0.3 + Math.random() * 1.2), []);
+  const midPhases = useMemo(() => buildRandomArray(2500, () => Math.random() * Math.PI * 2), []);
+  const midSpeeds = useMemo(() => buildRandomArray(2500, () => 0.3 + Math.random() * 1.2), []);
+  const brightPhases = useMemo(() => buildRandomArray(800, () => Math.random() * Math.PI * 2), []);
+  const brightSpeeds = useMemo(() => buildRandomArray(800, () => 0.3 + Math.random() * 1.2), []);
+
+  const distantSizes = useMemo(() => buildRandomArray(6000, () => 0.022), []);
+  const midSizes = useMemo(() => buildRandomArray(2500, () => 0.035), []);
+  const brightSizes = useMemo(() => buildRandomArray(800, () => 0.045), []);
+
+  const distantMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          color: { value: new THREE.Color('#FFFFFF') },
+          opacity: { value: 0.5 },
+        },
+        vertexShader: starVertexShader,
+        fragmentShader: starFragmentShader,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+
+  const midMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          color: { value: new THREE.Color('#E8F0FF') },
+          opacity: { value: 0.75 },
+        },
+        vertexShader: starVertexShader,
+        fragmentShader: starFragmentShader,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+
+  const brightMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          color: { value: new THREE.Color('#FFFFFF') },
+          opacity: { value: 1 },
+        },
+        vertexShader: starVertexShader,
+        fragmentShader: starFragmentShader,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+
+  useFrame((state) => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y += 0.000035;
+    }
+
+    const time = state.clock.getElapsedTime();
+
+    for (let i = 0; i < distantSizes.length; i += 1) {
+      distantSizes[i] = 0.022 + Math.sin(time * 0.2 * distantSpeeds[i] + distantPhases[i]) * 0.005;
+    }
+
+    for (let i = 0; i < midSizes.length; i += 1) {
+      midSizes[i] = 0.035 + Math.sin(time * 0.2 * midSpeeds[i] + midPhases[i]) * 0.005;
+    }
+
+    for (let i = 0; i < brightSizes.length; i += 1) {
+      brightSizes[i] = 0.045 + Math.sin(time * brightSpeeds[i] + brightPhases[i]) * 0.025;
+    }
+
+    if (distantSizeRef.current) {
+      distantSizeRef.current.needsUpdate = true;
+    }
+    if (midSizeRef.current) {
+      midSizeRef.current.needsUpdate = true;
+    }
+    if (brightSizeRef.current) {
+      brightSizeRef.current.needsUpdate = true;
+    }
+  });
+
+  return (
+    <group ref={groupRef}>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" count={distantStars.length / 3} array={distantStars} itemSize={3} />
+          <bufferAttribute ref={distantSizeRef} attach="attributes-size" count={distantSizes.length} array={distantSizes} itemSize={1} />
+        </bufferGeometry>
+        <primitive object={distantMaterial} attach="material" />
+      </points>
+
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" count={midStars.length / 3} array={midStars} itemSize={3} />
+          <bufferAttribute ref={midSizeRef} attach="attributes-size" count={midSizes.length} array={midSizes} itemSize={1} />
+        </bufferGeometry>
+        <primitive object={midMaterial} attach="material" />
+      </points>
+
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" count={brightStars.length / 3} array={brightStars} itemSize={3} />
+          <bufferAttribute ref={brightSizeRef} attach="attributes-size" count={brightSizes.length} array={brightSizes} itemSize={1} />
+        </bufferGeometry>
+        <primitive object={brightMaterial} attach="material" />
+      </points>
+
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" count={milkyWay.length / 3} array={milkyWay} itemSize={3} />
+        </bufferGeometry>
+        <pointsMaterial color="#8899CC" size={0.016} opacity={0.28} transparent depthWrite={false} />
+      </points>
+    </group>
+  );
+};
+
+const OrbitRing = ({ radius }: { radius: number }) => {
+  const lineRef = useRef<THREE.Line>(null);
+  const points = useMemo(() => buildOrbitPoints(radius), [radius]);
+  const geometry = useMemo(() => new THREE.BufferGeometry().setFromPoints(points), [points]);
+
+  useEffect(() => {
+    lineRef.current?.computeLineDistances();
+  }, [geometry]);
+
+  return (
+    <line ref={lineRef} geometry={geometry}>
+      <lineDashedMaterial
+        color="#FFFFFF"
+        opacity={0.18}
+        transparent
+        dashSize={0.25}
+        gapSize={0.15}
+        linewidth={1}
+      />
+    </line>
+  );
+};
+
 const OrbitLines = () => (
-  <group rotation={[-Math.PI / 2, 0, 0]}>
-    {[2.95, 3.6, 4.2].map((radius, index) => (
-      <mesh key={radius} position={[0, 0.005 + index * 0.002, 0]}>
-        <ringGeometry args={[radius - 0.01, radius + 0.01, 192]} />
-        <meshBasicMaterial
-          color={index === 0 ? '#d5cfca' : index === 1 ? '#67e8f9' : '#ff7d62'}
-          transparent
-          opacity={0.12}
-          side={THREE.DoubleSide}
-          toneMapped={false}
-        />
-      </mesh>
-    ))}
+  <group>
+    <OrbitRing radius={MERCURY_ORBIT_RADIUS} />
+    <OrbitRing radius={EARTH_ORBIT_RADIUS} />
+    <OrbitRing radius={MARS_ORBIT_RADIUS} />
   </group>
 );
 
@@ -284,45 +554,92 @@ const AtmosphereRim = ({
   );
 };
 
-const StarDome = ({ texture }: { texture: THREE.Texture }) => {
-  const domeRef = useRef<THREE.Mesh>(null);
-
-  useFrame((state) => {
-    if (domeRef.current) {
-      domeRef.current.rotation.y = state.clock.elapsedTime * 0.003;
-    }
-  });
-
-  return (
-    <mesh ref={domeRef}>
-      <sphereGeometry args={[46, 64, 64]} />
-      <meshBasicMaterial map={texture} side={THREE.BackSide} transparent opacity={0.64} toneMapped={false} />
-    </mesh>
-  );
-};
-
 const Planet = ({
   definition,
   texture,
   cloudTexture,
+  active,
+  positionRef,
 }: {
   definition: PlanetDefinition;
   texture: THREE.Texture;
   cloudTexture?: THREE.Texture;
+  active: boolean;
+  positionRef?: MutableRefObject<THREE.Vector3>;
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
+  const lightRef = useRef<THREE.PointLight>(null);
+  const sunBoostLightRef = useRef<THREE.PointLight>(null);
+  const overlayMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const haloMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  const baseLightConfig = useMemo(() => {
+    if (definition.key === 'entry') {
+      return { color: '#FF9944', intensity: 2.5, distance: 25 };
+    }
+
+    if (definition.key === 'cockpit') {
+      return { color: '#44AAFF', intensity: 1.5, distance: 6 };
+    }
+
+    if (definition.key === 'analytics') {
+      return { color: '#AACCFF', intensity: 1.2, distance: 5 };
+    }
+
+    if (definition.key === 'intelligence') {
+      return { color: '#FF6644', intensity: 1.5, distance: 6 };
+    }
+
+    return { color: '#FFFFFF', intensity: 0, distance: 0 };
+  }, [definition.key]);
+
+  const haloColor = useMemo(() => {
+    if (definition.key === 'entry') {
+      return '#FF8800';
+    }
+    if (definition.key === 'cockpit') {
+      return '#4488FF';
+    }
+    if (definition.key === 'analytics') {
+      return '#AAAAAA';
+    }
+    if (definition.key === 'intelligence') {
+      return '#FF4422';
+    }
+    return '#FFFFFF';
+  }, [definition.key]);
 
   useFrame((state) => {
-    if (groupRef.current) {
-      groupRef.current.rotation.y = state.clock.elapsedTime * (0.08 + definition.size * 0.025);
+    if (groupRef.current && positionRef) {
+      groupRef.current.position.copy(positionRef.current);
     }
     if (meshRef.current) {
-      meshRef.current.rotation.y += definition.key === 'analytics' ? 0.0018 : definition.key === 'entry' ? 0.0011 : 0.00145;
+      meshRef.current.rotation.y += 0.001;
     }
     if (cloudsRef.current) {
       cloudsRef.current.rotation.y += 0.0019;
+    }
+
+    if (lightRef.current && definition.key !== 'entry') {
+      const targetIntensity = active ? baseLightConfig.intensity : 0;
+      lightRef.current.intensity = THREE.MathUtils.lerp(lightRef.current.intensity, targetIntensity, 0.03);
+    }
+
+    if (sunBoostLightRef.current && definition.key === 'entry') {
+      const targetIntensity = active ? 4 : 0;
+      sunBoostLightRef.current.intensity = THREE.MathUtils.lerp(sunBoostLightRef.current.intensity, targetIntensity, 0.04);
+    }
+
+    if (overlayMaterialRef.current && definition.key !== 'entry') {
+      const targetOpacity = active ? 0 : 0.5;
+      overlayMaterialRef.current.opacity = THREE.MathUtils.lerp(overlayMaterialRef.current.opacity, targetOpacity, 0.04);
+    }
+
+    if (haloMaterialRef.current) {
+      const targetOpacity = active ? 0.22 : 0;
+      haloMaterialRef.current.opacity = THREE.MathUtils.lerp(haloMaterialRef.current.opacity, targetOpacity, 0.04);
     }
   });
 
@@ -332,15 +649,18 @@ const Planet = ({
         <mesh ref={meshRef} rotation={definition.tilt}>
           <sphereGeometry args={[definition.size, 64, 64]} />
           {definition.key === 'entry' ? (
-            <meshBasicMaterial map={texture} toneMapped={false} />
+            <meshBasicMaterial
+              map={texture}
+              toneMapped={false}
+              transparent
+              opacity={active ? 1 : 0.7}
+            />
           ) : (
             <meshPhysicalMaterial
               map={texture}
               color="#ffffff"
-              emissive={new THREE.Color(definition.secondary)}
-              emissiveIntensity={
-                definition.key === 'cockpit' ? 0.06 : definition.key === 'intelligence' ? 0.11 : definition.key === 'analytics' ? 0.02 : 0
-              }
+              emissive={new THREE.Color('#000000')}
+              emissiveIntensity={0}
               roughness={definition.key === 'cockpit' ? 0.72 : definition.key === 'intelligence' ? 0.9 : 0.98}
               metalness={definition.key === 'analytics' ? 0.03 : 0.01}
               clearcoat={definition.key === 'cockpit' ? 0.3 : 0.08}
@@ -349,24 +669,29 @@ const Planet = ({
           )}
         </mesh>
 
-        {definition.key === 'cockpit' ? (
-          <mesh scale={1.06} rotation={definition.tilt}>
-            <sphereGeometry args={[definition.size, 64, 64]} />
-            <meshBasicMaterial color="#4488ff" transparent opacity={0.12} side={THREE.BackSide} toneMapped={false} />
-          </mesh>
-        ) : null}
+        <mesh scale={1.15} rotation={definition.tilt}>
+          <sphereGeometry args={[definition.size, 64, 64]} />
+          <meshBasicMaterial
+            ref={haloMaterialRef}
+            color={haloColor}
+            transparent
+            opacity={active ? 0.22 : 0}
+            depthWrite={false}
+            side={THREE.BackSide}
+          />
+        </mesh>
 
-        {definition.key === 'analytics' ? (
-          <mesh scale={1.06} rotation={definition.tilt}>
+        {definition.key !== 'entry' ? (
+          <mesh scale={1.001} rotation={definition.tilt}>
             <sphereGeometry args={[definition.size, 64, 64]} />
-            <meshBasicMaterial color="#888888" transparent opacity={0.12} side={THREE.BackSide} toneMapped={false} />
-          </mesh>
-        ) : null}
-
-        {definition.key === 'intelligence' ? (
-          <mesh scale={1.06} rotation={definition.tilt}>
-            <sphereGeometry args={[definition.size, 64, 64]} />
-            <meshBasicMaterial color="#ff4422" transparent opacity={0.12} side={THREE.BackSide} toneMapped={false} />
+            <meshBasicMaterial
+              ref={overlayMaterialRef}
+              color="#000000"
+              transparent
+              opacity={active ? 0 : 0.5}
+              depthWrite={false}
+              side={THREE.FrontSide}
+            />
           </mesh>
         ) : null}
 
@@ -385,31 +710,25 @@ const Planet = ({
         ) : null}
 
         {definition.key === 'cockpit' ? (
-          <AtmosphereRim radius={definition.size} color="#78bffb" scale={1.085} opacity={0.6} power={3.25} edge={0.76} />
+          <AtmosphereRim radius={definition.size} color="#78bffb" scale={1.085} opacity={active ? 0.25 : 0.04} power={3.25} edge={0.76} />
         ) : null}
 
         {definition.key === 'intelligence' ? (
-          <AtmosphereRim radius={definition.size} color="#ff7a59" scale={1.045} opacity={0.18} power={3.6} edge={0.71} />
+          <AtmosphereRim radius={definition.size} color="#ff7a59" scale={1.045} opacity={active ? 0.25 : 0.04} power={3.6} edge={0.71} />
         ) : null}
 
         {definition.key === 'analytics' ? (
-          <AtmosphereRim radius={definition.size} color="#d5d5cf" scale={1.038} opacity={0.08} power={4.1} edge={0.67} />
+          <AtmosphereRim radius={definition.size} color="#d5d5cf" scale={1.038} opacity={active ? 0.25 : 0.04} power={4.1} edge={0.67} />
         ) : null}
 
         {definition.key === 'entry' ? (
           <>
-            <AtmosphereRim radius={definition.size} color="#ffbd61" scale={1.16} opacity={0.72} power={2.2} edge={0.94} />
-            <AtmosphereRim radius={definition.size} color="#ff7f39" scale={1.28} opacity={0.38} power={2.1} edge={0.98} />
-            <mesh scale={1.26}>
-              <sphereGeometry args={[definition.size, 32, 32]} />
-              <meshBasicMaterial color={definition.accent} transparent opacity={0.12} toneMapped={false} />
-            </mesh>
-            <mesh scale={1.44}>
-              <sphereGeometry args={[definition.size, 32, 32]} />
-              <meshBasicMaterial color={definition.secondary} transparent opacity={0.08} toneMapped={false} />
-            </mesh>
+            <pointLight position={[0, 0, 0]} color={baseLightConfig.color} intensity={baseLightConfig.intensity} distance={baseLightConfig.distance} />
+            <pointLight ref={sunBoostLightRef} position={[0, 0, 0]} color={baseLightConfig.color} intensity={active ? 4 : 0} distance={baseLightConfig.distance} />
           </>
-        ) : null}
+        ) : (
+          <pointLight ref={lightRef} position={[0, 0, 0]} color={baseLightConfig.color} intensity={active ? baseLightConfig.intensity : 0} distance={baseLightConfig.distance} />
+        )}
 
       </group>
     </Float>
@@ -418,46 +737,83 @@ const Planet = ({
 
 const SolarSystem = ({ mode }: { mode: FutureShellMode }) => {
   const textures = useSolarTextures();
+  const activeKey: PlanetKey = mode === 'entry' ? 'entry' : mode;
+  const earthPosition = useRef(new THREE.Vector3(...earthStartPosition));
+  const mercuryPosition = useRef(new THREE.Vector3(...mercuryStartPosition));
+  const marsPosition = useRef(new THREE.Vector3(...marsStartPosition));
+  const earthAngle = useRef(EARTH_START_ANGLE);
+  const mercuryAngle = useRef(MERCURY_START_ANGLE);
+  const marsAngle = useRef(MARS_START_ANGLE);
+
+  useFrame(() => {
+    if (mode !== 'cockpit') {
+      earthAngle.current += 0.0008;
+    }
+    if (mode !== 'analytics') {
+      mercuryAngle.current += 0.0015;
+    }
+    if (mode !== 'intelligence') {
+      marsAngle.current += 0.0005;
+    }
+
+    earthPosition.current.set(
+      Math.cos(earthAngle.current) * EARTH_ORBIT_RADIUS,
+      0,
+      Math.sin(earthAngle.current) * EARTH_ORBIT_RADIUS,
+    );
+    mercuryPosition.current.set(
+      Math.cos(mercuryAngle.current) * MERCURY_ORBIT_RADIUS,
+      0,
+      Math.sin(mercuryAngle.current) * MERCURY_ORBIT_RADIUS,
+    );
+    marsPosition.current.set(
+      Math.cos(marsAngle.current) * MARS_ORBIT_RADIUS,
+      0,
+      Math.sin(marsAngle.current) * MARS_ORBIT_RADIUS,
+    );
+  });
 
   return (
     <>
-      <StarDome texture={textures.stars} />
-      <Planet definition={planetDefinitions.entry} texture={textures.sun} />
-      <OrbitLines />
-      <Planet definition={planetDefinitions.analytics} texture={textures.mercury} />
+      <Planet definition={planetDefinitions.entry} texture={textures.sun} active={activeKey === 'entry'} />
+      <Planet
+        definition={planetDefinitions.analytics}
+        texture={textures.mercury}
+        active={activeKey === 'analytics'}
+        positionRef={mercuryPosition}
+      />
       <Planet
         definition={planetDefinitions.cockpit}
         texture={textures.earth}
         cloudTexture={textures.earthClouds}
+        active={activeKey === 'cockpit'}
+        positionRef={earthPosition}
       />
-      <Planet definition={planetDefinitions.intelligence} texture={textures.mars} />
+      <Planet
+        definition={planetDefinitions.intelligence}
+        texture={textures.mars}
+        active={activeKey === 'intelligence'}
+        positionRef={marsPosition}
+      />
+      <CameraDirector
+        mode={mode}
+        earthPosition={earthPosition}
+        mercuryPosition={mercuryPosition}
+        marsPosition={marsPosition}
+      />
     </>
   );
 };
 
 const FutureSceneContents = ({ mode }: { mode: FutureShellMode }) => {
-  const activePlanet = planetDefinitions[mode];
-
   return (
     <>
-      <color attach="background" args={['#07070F']} />
-      <fogExp2 attach="fog" args={['#07070F', 0.08]} />
+      <color attach="background" args={['#000000']} />
       <ambientLight intensity={0.24} color="#8eb6ff" />
       <directionalLight position={[5.4, 4.6, 6]} intensity={1.02} color="#f8fbff" />
-      <pointLight position={planetDefinitions.entry.position} intensity={6.4} color="#ffbf60" />
-      <pointLight position={[planetDefinitions.entry.position[0] - 1.6, 1.8, 2.2]} intensity={2.9} color="#ff8d4d" />
-      <pointLight position={activePlanet.position} intensity={1.15} color={activePlanet.accent} />
 
-      <Stars radius={108} depth={42} count={3600} factor={4.8} saturation={0} fade speed={1.2} />
-      <Sparkles
-        count={mode === 'entry' ? 156 : 92}
-        scale={[18, 12, 12]}
-        size={2.6}
-        speed={0.28}
-        color={activePlanet.secondary}
-      />
-
-      <CameraDirector mode={mode} />
+      <Starfield />
+      <OrbitLines />
       <SolarSystem mode={mode} />
     </>
   );
@@ -495,6 +851,7 @@ const FutureBackdropSceneView = ({ mode }: FutureBackdropSceneProps) => {
         dpr={[1, 1.5]}
         gl={{ alpha: true, antialias: true }}
         camera={{ position: stageConfig[mode].position, fov: 42, near: 0.1, far: 100 }}
+        style={{ background: '#000000' }}
       >
         <Suspense fallback={null}>
           <FutureSceneContents mode={mode} />

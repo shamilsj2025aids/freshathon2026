@@ -123,7 +123,14 @@ export const SunLobby = () => {
                   layoutId={`planet-card-${card.name}`}
                   type="button"
                   onClick={() => handleCardClick(index, card.route)}
-                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 60,
+                    damping: 20,
+                    mass: 1.2,
+                    duration: 0.6,
+                    ease: [0.25, 0.1, 0.25, 1],
+                  }}
                   style={{
                     width: 280,
                     padding: '2rem',

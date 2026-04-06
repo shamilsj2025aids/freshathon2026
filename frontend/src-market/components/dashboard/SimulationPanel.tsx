@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Sparkles, Target } from 'lucide-react';
 import type { SimulationConfig } from '@/types';
 
@@ -6,6 +7,10 @@ const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 type SimulationPanelProps = {
   config: SimulationConfig;
   running: boolean;
+  progress: number;
+  progressDuration: number;
+  showProgress: boolean;
+  completionMessage: string | null;
   onChange: <K extends keyof SimulationConfig>(key: K, value: SimulationConfig[K]) => void;
   onSubmit: () => Promise<void>;
 };
@@ -41,7 +46,16 @@ const ControlRow = ({ label, value, min, max, step = 1, suffix = '', onChange }:
   </div>
 );
 
-export const SimulationPanel = ({ config, running, onChange, onSubmit }: SimulationPanelProps) => {
+export const SimulationPanel = ({
+  config,
+  running,
+  progress,
+  progressDuration,
+  showProgress,
+  completionMessage,
+  onChange,
+  onSubmit,
+}: SimulationPanelProps) => {
   const activeMode = config.mode ?? 'brutal';
   const isSkillMatched = activeMode === 'skill_matched';
 
@@ -153,7 +167,7 @@ export const SimulationPanel = ({ config, running, onChange, onSubmit }: Simulat
       </div>
 
       <div className="mt-8 grid gap-6">
-        <ControlRow label="Agents" value={config.agent_count} min={100} max={300} onChange={(value) => onChange('agent_count', value)} />
+        <ControlRow label="Agents" value={config.agent_count} min={10} max={300} onChange={(value) => onChange('agent_count', value)} />
         <ControlRow label="Days" value={config.days} min={2} max={45} onChange={(value) => onChange('days', value)} />
         <ControlRow
           label="Launch month"
@@ -183,11 +197,6 @@ export const SimulationPanel = ({ config, running, onChange, onSubmit }: Simulat
         />
 
         <div className="glass-card rounded-[1.5rem] p-4">
-          <div className="mb-4">
-            <p className="text-[0.68rem] uppercase tracking-[0.28em] text-white/40">Reality constraints</p>
-            <h3 className="mt-2 text-lg font-semibold text-white">Constrain the simulation like a real market</h3>
-          </div>
-
           <div className="grid gap-4 md:grid-cols-2">
             <label className="space-y-2">
               <span className="text-sm text-white/58">Simulation mode</span>
@@ -257,6 +266,46 @@ export const SimulationPanel = ({ config, running, onChange, onSubmit }: Simulat
         <Sparkles className="h-4 w-4" />
         {running ? 'Running simulation...' : 'Run simulation'}
       </button>
+
+      <AnimatePresence initial={false}>
+        {showProgress ? (
+          <motion.div
+            key="simulation-progress"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="mt-4"
+          >
+            <div className="h-2 overflow-hidden rounded-full border border-white/12 bg-white/6">
+              <motion.div
+                className="h-full rounded-full"
+                animate={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                transition={{ duration: progressDuration, ease: 'linear' }}
+                style={{ width: 0, background: '#ffffff' }}
+              />
+            </div>
+            <p className="mt-2 text-right text-xs uppercase tracking-[0.18em] text-white/46">
+              {Math.round(progress)}%
+            </p>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {completionMessage ? (
+          <motion.div
+            key="simulation-complete"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="mt-3 rounded-[0.9rem] border border-emerald-300/24 bg-emerald-300/10 px-3 py-2 text-sm text-emerald-100"
+          >
+            {completionMessage}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 };

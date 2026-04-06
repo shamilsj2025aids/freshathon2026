@@ -1,43 +1,55 @@
-type PlanetCameraMode = 'overview' | 'entry' | 'cockpit' | 'analytics' | 'intelligence';
-
-let transitionTimer: number | null = null;
+import * as React from 'react';
 
 const PLANETS = [
   {
     label: 'SUN',
     icon: '☀',
     path: '/',
-    mode: 'overview' as PlanetCameraMode,
     color: '#FF6B2B',
   },
   {
     label: 'EARTH',
     icon: '◉',
     path: '/cockpit',
-    mode: 'cockpit' as PlanetCameraMode,
     color: '#4ADE80',
   },
   {
     label: 'MERCURY',
     icon: '◈',
     path: '/analytics',
-    mode: 'analytics' as PlanetCameraMode,
     color: '#67E8F9',
   },
   {
     label: 'MARS',
     icon: '✦',
     path: '/intelligence',
-    mode: 'intelligence' as PlanetCameraMode,
     color: '#F87171',
   },
 ];
 
 export function PlanetNav() {
-  const usesHashRouting = window.location.hash.startsWith('#/');
-  const currentRoute = usesHashRouting
-    ? window.location.hash.slice(1)
-    : window.location.pathname;
+  const [simulationActive, setSimulationActive] = React.useState(() => {
+    const simulationWindow = window as Window & { __simulationActive?: boolean };
+    return Boolean(simulationWindow.__simulationActive);
+  });
+
+  const [currentHash, setCurrentHash] = React.useState(window.location.hash);
+
+  React.useEffect(() => {
+    const handleSimulationChange = () => {
+      const simulationWindow = window as Window & { __simulationActive?: boolean };
+      setSimulationActive(Boolean(simulationWindow.__simulationActive));
+    };
+
+    window.addEventListener('simulation-activity-change', handleSimulationChange);
+    return () => window.removeEventListener('simulation-activity-change', handleSimulationChange);
+  }, []);
+
+  React.useEffect(() => {
+    const handler = () => setCurrentHash(window.location.hash);
+    window.addEventListener('hashchange', handler);
+    return () => window.removeEventListener('hashchange', handler);
+  }, []);
 
   return (
     <nav
@@ -60,39 +72,14 @@ export function PlanetNav() {
       aria-label="Planet navigation"
     >
       {PLANETS.map((planet) => {
+        const routeHash = planet.path === '/' ? '#/' : `#${planet.path}`;
         const isActive =
-          planet.path === '/'
-            ? window.location.hash === '#/' || window.location.hash === '' || currentRoute === '/'
-            : currentRoute === planet.path;
+          currentHash === routeHash || (currentHash === '' && planet.path === '/');
         return (
           <button
             key={planet.label}
             onClick={() => {
-              const planetWindow = window as Window & {
-                __planetTransitioning?: boolean;
-                __planetTarget?: Exclude<PlanetCameraMode, 'overview'>;
-                __setPlanetMode?: (nextMode: PlanetCameraMode) => void;
-              };
-
-              if (transitionTimer !== null) {
-                window.clearTimeout(transitionTimer);
-              }
-
-              planetWindow.__planetTransitioning = true;
-              planetWindow.__planetTarget = planet.mode === 'overview' ? 'entry' : planet.mode;
-              planetWindow.__setPlanetMode?.('overview');
-
-              transitionTimer = window.setTimeout(() => {
-                if (usesHashRouting) {
-                  window.location.hash = planet.path === '/' ? '#/' : `#${planet.path}`;
-                } else {
-                  window.location.href = planet.path === '/' ? '/' : planet.path;
-                }
-
-                planetWindow.__setPlanetMode?.(planet.mode);
-                planetWindow.__planetTransitioning = false;
-                transitionTimer = null;
-              }, 900);
+              window.location.hash = routeHash;
             }}
             style={{
               background: isActive
@@ -139,6 +126,21 @@ export function PlanetNav() {
               }}
             />
             <span style={{ fontSize: '1.1rem', marginBottom: 2 }}>{planet.icon}</span>
+            {planet.label === 'EARTH' && simulationActive ? (
+              <span
+                className="animate-pulse"
+                style={{
+                  position: 'absolute',
+                  top: 6,
+                  right: 6,
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: '#F59E0B',
+                  boxShadow: '0 0 10px rgba(245,158,11,0.8)',
+                }}
+              />
+            ) : null}
             {planet.label}
           </button>
         );

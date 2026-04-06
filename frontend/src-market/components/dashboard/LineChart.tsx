@@ -27,9 +27,7 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
   const maxValue = Math.max(...values, 1);
   const minValue = Math.min(...values, 0);
   const span = maxValue - minValue || 1;
-  const seriesColor = field === 'revenue' ? '#FF6B2B' : '#00D4FF';
   const gradientId = `line-chart-fill-${field}`;
-  const glowId = `line-chart-glow-${field}`;
 
   const coordinates = values
     .map((value, index) => {
@@ -61,18 +59,27 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
     (_, index) => padding + index * 50,
   );
   const yTicks = Array.from({ length: 5 }, (_, index) => maxValue - (span / 4) * index);
+  const segmentColor = (index: number) => {
+    if (index === 0) {
+      return '#9CA3AF';
+    }
+    if (values[index] > values[index - 1]) {
+      return '#15803D';
+    }
+    if (values[index] < values[index - 1]) {
+      return '#B91C1C';
+    }
+    return '#9CA3AF';
+  };
 
   return (
     <div className="glass-card rounded-[1.8rem] p-4">
       <svg viewBox={`0 0 ${width} ${height}`} className="h-72 w-full">
         <defs>
           <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={seriesColor} stopOpacity="0.3" />
-            <stop offset="100%" stopColor={seriesColor} stopOpacity="0" />
+            <stop offset="0%" stopColor="rgba(229,231,235,0.08)" stopOpacity="1" />
+            <stop offset="100%" stopColor="rgba(229,231,235,0)" stopOpacity="1" />
           </linearGradient>
-          <filter id={glowId}>
-            <feGaussianBlur stdDeviation="4" />
-          </filter>
         </defs>
 
         <rect
@@ -90,7 +97,7 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
             x2={x}
             y1={padding}
             y2={height - padding}
-            stroke="rgba(255,255,255,0.04)"
+            stroke="rgba(255,255,255,0.03)"
           />
         ))}
 
@@ -101,7 +108,7 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
             x2={width - padding}
             y1={y}
             y2={y}
-            stroke="rgba(255,255,255,0.04)"
+            stroke="rgba(255,255,255,0.03)"
           />
         ))}
 
@@ -110,14 +117,14 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
           x2={padding}
           y1={padding}
           y2={height - padding}
-          stroke="rgba(255,255,255,0.08)"
+          stroke="rgba(255,255,255,0.05)"
         />
         <line
           x1={padding}
           x2={width - padding}
           y1={height - padding}
           y2={height - padding}
-          stroke="rgba(255,255,255,0.08)"
+          stroke="rgba(255,255,255,0.05)"
         />
 
         {yTicks.map((tick, index) => {
@@ -128,8 +135,8 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
               x={padding - 8}
               y={y + 4}
               textAnchor="end"
-              fill="rgba(255,255,255,0.4)"
-              fontSize="10.4"
+              fill="rgba(255,255,255,0.25)"
+              fontSize="9.6"
               fontFamily="JetBrains Mono, monospace"
             >
               {tick.toFixed(field === 'revenue' ? 0 : 1)}
@@ -145,18 +152,10 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
           transition={{ duration: 1.8, ease: 'easeOut' }}
         />
 
-        <path
-          d={linePath}
-          fill="none"
-          stroke={seriesColor}
-          strokeWidth="8"
-          opacity="0.15"
-          filter={`url(#${glowId})`}
-        />
         <motion.path
           d={linePath}
           fill="none"
-          stroke={seriesColor}
+          stroke="#E5E7EB"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -165,15 +164,30 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
           transition={{ duration: 1.4, ease: 'easeOut' }}
         />
 
+        {coordinates.slice(1).map((point, index) => {
+          const previous = coordinates[index];
+          const color = segmentColor(index + 1);
+          return (
+            <path
+              key={`segment-${index}`}
+              d={`M ${previous.x} ${previous.y} L ${point.x} ${point.y}`}
+              fill="none"
+              stroke={color}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeOpacity={1}
+            />
+          );
+        })}
+
         {coordinates.map((point, index) => (
           <circle
             key={`${data[index].day}-${field}`}
             cx={point.x}
             cy={point.y}
-            r={hoveredIndex === index ? 6 : 3.5}
-            fill="#07070F"
-            stroke={seriesColor}
-            strokeWidth={2}
+            r={3}
+            fill={segmentColor(index)}
             onMouseEnter={() => setHoveredIndex(index)}
             onMouseLeave={() => setHoveredIndex(null)}
           />
@@ -186,13 +200,13 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
               height="34"
               rx="8"
               fill="rgba(7,7,15,0.92)"
-              stroke="rgba(0,212,255,0.3)"
+              stroke="rgba(255,255,255,0.18)"
             />
             <text
               x="10"
               y="22"
               fill="rgba(255,255,255,0.9)"
-              fontSize="11"
+              fontSize="9.6"
               fontFamily="JetBrains Mono, monospace"
             >
               {activeValue.toFixed(field === 'revenue' ? 0 : 2)}
@@ -206,8 +220,8 @@ export const LineChart = ({ data, field, stroke, fill }: LineChartProps) => {
             x={point.x}
             y={height - 8}
             textAnchor="middle"
-            fill="rgba(255,255,255,0.4)"
-            fontSize="10.4"
+            fill="rgba(255,255,255,0.25)"
+            fontSize="9.6"
             fontFamily="JetBrains Mono, monospace"
           >
             D{data[index].day}
