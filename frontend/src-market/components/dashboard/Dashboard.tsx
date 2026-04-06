@@ -10,7 +10,7 @@ import {
   RefreshCcw,
   Sparkles,
 } from 'lucide-react';
-import { Suspense, lazy, startTransition, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, startTransition, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { SystemCore } from '@/components/system/SystemCore';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/services/apiClient';
@@ -27,7 +27,6 @@ import { AgentDecisionPanel } from './AgentDecisionPanel';
 import { AgentInsightTable } from './AgentInsightTable';
 import { BillingPanel } from './BillingPanel';
 import { LineChart } from './LineChart';
-import { MetricCard } from './MetricCard';
 import { RunHistoryPanel } from './RunHistoryPanel';
 import { SimulationPanel } from './SimulationPanel';
 
@@ -61,13 +60,13 @@ const sectionMotion = {
 };
 
 const RoomLoadState = ({ label }: { label: string }) => (
-  <div className="glass-panel rounded-[2rem] p-8 text-center">
-    <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Loading room</p>
-    <h2 className="mt-4 text-2xl font-semibold text-white">{label}</h2>
-    <p className="mt-4 text-sm leading-7 text-white/58">
+  <Card className="text-center">
+    <p style={labelStyle}>Loading room</p>
+    <h2 style={subheadingStyle}>{label}</h2>
+    <p style={bodyStyle}>
       Pulling in the next environment bundle while keeping the simulation state, backend wiring, and active run intact.
     </p>
-  </div>
+  </Card>
 );
 
 const SectionAccordionHeader = ({
@@ -84,19 +83,18 @@ const SectionAccordionHeader = ({
     onClick={onClick}
     className="relative flex w-full items-center justify-between text-left"
     style={{
-      background: 'rgba(255,255,255,0.03)',
-      border: '1px solid rgba(255,255,255,0.08)',
+      background: 'rgba(255,255,255,0.02)',
+      border: '1px solid rgba(255,255,255,0.06)',
       borderRadius: '12px',
       padding: '1rem 1.5rem',
     }}
   >
     <span
       style={{
-        fontFamily: 'JetBrains Mono, monospace',
-        fontSize: '0.7rem',
-        letterSpacing: '0.25em',
-        textTransform: 'uppercase',
-        color: isOpen ? '#F0EEFF' : 'rgba(255,255,255,0.35)',
+        fontFamily: 'Bebas Neue, sans-serif',
+        fontSize: '1.8rem',
+        letterSpacing: '0.06em',
+        color: '#FFFFFF',
       }}
     >
       {title}
@@ -104,7 +102,7 @@ const SectionAccordionHeader = ({
     <motion.span
       animate={{ rotate: isOpen ? 180 : 0 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      style={{ color: isOpen ? '#FF6B00' : 'rgba(255,255,255,0.3)' }}
+      style={{ color: 'rgba(255,255,255,0.35)' }}
     >
       ▼
     </motion.span>
@@ -117,10 +115,85 @@ const SectionAccordionHeader = ({
         left: 0,
         bottom: 0,
         height: '1px',
-        background: 'linear-gradient(90deg, #FF6B00, transparent)',
+        background: 'rgba(255,255,255,0.08)',
       }}
     />
   </button>
+);
+
+const cardStyle = {
+  background: 'linear-gradient(145deg, #111113, #0A0A0C)',
+  border: '1px solid rgba(255,255,255,0.07)',
+  borderRadius: '20px',
+  padding: '2rem',
+  position: 'relative' as const,
+  boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 2px 0 rgba(255,255,255,0.04) inset',
+};
+
+const cardShineStyle = {
+  position: 'absolute' as const,
+  inset: 0,
+  borderRadius: '20px',
+  background: 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 45%)',
+  pointerEvents: 'none' as const,
+  zIndex: 1,
+};
+
+const cardContentStyle = {
+  position: 'relative' as const,
+  zIndex: 2,
+};
+
+const labelStyle = {
+  color: 'rgba(255,255,255,0.25)',
+  fontFamily: 'JetBrains Mono, monospace',
+  fontSize: '0.65rem',
+  letterSpacing: '0.28em',
+  textTransform: 'uppercase' as const,
+};
+
+const valueStyle = {
+  color: '#FFFFFF',
+  fontFamily: 'Bebas Neue, sans-serif',
+  fontSize: '3rem',
+  lineHeight: 1,
+  marginTop: '1rem',
+};
+
+const bodyStyle = {
+  color: 'rgba(255,255,255,0.22)',
+  fontFamily: 'JetBrains Mono, monospace',
+  fontSize: '0.75rem',
+  lineHeight: 1.7,
+  marginTop: '0.9rem',
+};
+
+const subheadingStyle = {
+  color: '#FFFFFF',
+  fontFamily: 'Bebas Neue, sans-serif',
+  fontSize: '1.8rem',
+  letterSpacing: '0.06em',
+  marginTop: '0.9rem',
+};
+
+const handleTilt = (event: MouseEvent<HTMLDivElement>) => {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const x = ((event.clientY - rect.top) / rect.height - 0.5) * -8;
+  const y = ((event.clientX - rect.left) / rect.width - 0.5) * 8;
+  event.currentTarget.style.transform = `perspective(900px) rotateX(${x}deg) rotateY(${y}deg)`;
+  event.currentTarget.style.transition = 'transform 0.1s ease';
+};
+
+const handleReset = (event: MouseEvent<HTMLDivElement>) => {
+  event.currentTarget.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+  event.currentTarget.style.transition = 'transform 0.5s ease';
+};
+
+const Card = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={className} style={cardStyle} onMouseMove={handleTilt} onMouseLeave={handleReset}>
+    <div style={cardShineStyle} />
+    <div style={cardContentStyle}>{children}</div>
+  </div>
 );
 
 type LooseRecord = Record<string, unknown>;
@@ -130,35 +203,35 @@ const isRecord = (value: unknown): value is LooseRecord => typeof value === 'obj
 const normalizeDailyMetrics = (dailyMetrics: unknown): SimulationResult['daily_metrics'] =>
   Array.isArray(dailyMetrics)
     ? dailyMetrics.map((metric, index) => {
-        if (!isRecord(metric)) {
-          return {
-            day: index + 1,
-            buyers: 0,
-            waiting: 0,
-            leaving: 0,
-            revenue: 0,
-            conversion_rate: 0,
-            average_satisfaction: 0,
-            social_proof: 0,
-            missed_hits: 0,
-          };
-        }
-
-        const dayValue = Number(metric.day ?? metric.day_index ?? index + 1);
-
+      if (!isRecord(metric)) {
         return {
-          ...metric,
-          day: Number.isFinite(dayValue) && dayValue > 0 ? dayValue : index + 1,
-          buyers: Number(metric.buyers ?? 0),
-          waiting: Number(metric.waiting ?? 0),
-          leaving: Number(metric.leaving ?? 0),
-          revenue: Number(metric.revenue ?? 0),
-          conversion_rate: Number(metric.conversion_rate ?? 0),
-          average_satisfaction: Number(metric.average_satisfaction ?? 0),
-          social_proof: Number(metric.social_proof ?? 0),
-          missed_hits: Number(metric.missed_hits ?? 0),
+          day: index + 1,
+          buyers: 0,
+          waiting: 0,
+          leaving: 0,
+          revenue: 0,
+          conversion_rate: 0,
+          average_satisfaction: 0,
+          social_proof: 0,
+          missed_hits: 0,
         };
-      })
+      }
+
+      const dayValue = Number(metric.day ?? metric.day_index ?? index + 1);
+
+      return {
+        ...metric,
+        day: Number.isFinite(dayValue) && dayValue > 0 ? dayValue : index + 1,
+        buyers: Number(metric.buyers ?? 0),
+        waiting: Number(metric.waiting ?? 0),
+        leaving: Number(metric.leaving ?? 0),
+        revenue: Number(metric.revenue ?? 0),
+        conversion_rate: Number(metric.conversion_rate ?? 0),
+        average_satisfaction: Number(metric.average_satisfaction ?? 0),
+        social_proof: Number(metric.social_proof ?? 0),
+        missed_hits: Number(metric.missed_hits ?? 0),
+      };
+    })
     : [];
 
 const normalizeSimulationResult = (payload: unknown): SimulationResult => {
@@ -253,6 +326,67 @@ export const Dashboard = ({
   activeView,
   onNavigate,
 }: DashboardProps) => {
+  const metricCardStyle: React.CSSProperties = {
+    background: 'linear-gradient(145deg, #111113, #0A0A0C)',
+    border: '1px solid rgba(255,255,255,0.07)',
+    borderRadius: '20px',
+    padding: '2rem',
+    position: 'relative',
+    boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 2px 0 rgba(255,255,255,0.04) inset',
+    transformStyle: 'preserve-3d',
+    transition: 'transform 0.4s ease',
+  };
+
+  const metricShineStyle: React.CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    borderRadius: '20px',
+    background: 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 45%)',
+    pointerEvents: 'none',
+    zIndex: 1,
+  };
+
+  const metricContentStyle: React.CSSProperties = {
+    position: 'relative',
+    zIndex: 2,
+  };
+
+  const metricLabelStyle: React.CSSProperties = {
+    fontFamily: 'JetBrains Mono, monospace',
+    fontSize: '0.65rem',
+    letterSpacing: '0.28em',
+    textTransform: 'uppercase',
+    color: 'rgba(255,255,255,0.25)',
+    marginBottom: '0.75rem',
+  };
+
+  const metricValueStyle: React.CSSProperties = {
+    fontFamily: 'Bebas Neue, sans-serif',
+    fontSize: '3rem',
+    color: '#FFFFFF',
+    lineHeight: 1,
+    marginBottom: '0.5rem',
+  };
+
+  const metricDescriptionStyle: React.CSSProperties = {
+    fontFamily: 'JetBrains Mono, monospace',
+    fontSize: '0.72rem',
+    color: 'rgba(255,255,255,0.22)',
+    lineHeight: 1.7,
+  };
+
+  const handleMetricTilt = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientY - r.top) / r.height - 0.5) * -8;
+    const y = ((e.clientX - r.left) / r.width - 0.5) * 8;
+    e.currentTarget.style.transform = `perspective(900px) rotateX(${x}deg) rotateY(${y}deg)`;
+    e.currentTarget.style.transition = 'transform 0.1s ease';
+  };
+
+  const resetMetricTilt = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.currentTarget.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+    e.currentTarget.style.transition = 'transform 0.5s ease';
+  };
   const { user, signOut } = useAuth();
   const [config, setConfig] = useState<SimulationConfig>(defaultConfig);
   const [result, setResult] = useState<SimulationResult | null>(null);
@@ -272,6 +406,25 @@ export const Dashboard = ({
   const [currentBriefingOpen, setCurrentBriefingOpen] = useState(true);
   const [agentInsightsOpen, setAgentInsightsOpen] = useState(true);
   const [runHistoryOpen, setRunHistoryOpen] = useState(true);
+  const [simulationProgress, setSimulationProgress] = useState(0);
+  const [simulationProgressDuration, setSimulationProgressDuration] = useState(0.4);
+  const [showSimulationProgress, setShowSimulationProgress] = useState(false);
+  const [showBackgroundToast, setShowBackgroundToast] = useState(false);
+  const [simulationSuccessMessage, setSimulationSuccessMessage] = useState<string | null>(null);
+
+  const persistSimulationResult = (nextResult: SimulationResult) => {
+    try {
+      window.localStorage.setItem('lastSimulationResult', JSON.stringify(nextResult));
+    } catch {
+      // Ignore storage failures (private mode, quota, etc.).
+    }
+  };
+
+  const setSimulationActiveIndicator = (active: boolean) => {
+    const simulationWindow = window as Window & { __simulationActive?: boolean };
+    simulationWindow.__simulationActive = active;
+    window.dispatchEvent(new CustomEvent('simulation-activity-change', { detail: { active } }));
+  };
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -290,6 +443,51 @@ export const Dashboard = ({
 
     void loadDashboard();
   }, [user]);
+
+  useEffect(() => {
+    if (result || !runs.length) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const hydrateLatestRun = async () => {
+      try {
+        const latestRun = [...runs].sort(
+          (left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime(),
+        )[0];
+
+        if (!latestRun?.id) {
+          return;
+        }
+
+        const hydratedRun = normalizeSimulationResult(
+          await apiClient.get<SimulationResult>(`/simulation/runs/${latestRun.id}`, !guestMode),
+        );
+
+        if (cancelled) {
+          return;
+        }
+
+        startTransition(() => {
+          setResult(hydratedRun);
+          setConfig(hydratedRun.config);
+          setModelInfo(hydratedRun.model_metrics);
+          setSelectedAgentId(hydratedRun.agent_snapshots[0]?.agent_id ?? null);
+          setCompetitorAssistantSession({ run_id: null, messages: [] });
+        });
+        persistSimulationResult(hydratedRun);
+      } catch {
+        // Keep the current empty-state behavior if latest-run hydration is unavailable.
+      }
+    };
+
+    void hydrateLatestRun();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [guestMode, result, runs]);
 
   const chartHeadline = useMemo(() => {
     if (!result) {
@@ -370,15 +568,6 @@ export const Dashboard = ({
         ? 'Mars keeps the strategist focused on the current run, conversation memory, and competitor exploit analysis without remounting the active simulation.'
         : 'Earth keeps the live ML engine intact with every existing control, output, chart, table, and reasoning surface still wired to the same backend.';
 
-  const runActionSummary = useMemo(
-    () => ({
-      buy: Number(result?.summary.total_buyers ?? 0),
-      wait: Number(result?.summary.total_waiting ?? 0),
-      leave: Number(result?.summary.total_leaving ?? 0),
-    }),
-    [result],
-  );
-
   const activeMode = (result?.config.mode ?? config.mode ?? 'brutal') as SimulationConfig['mode'];
   const modeAnalysis = result?.mode_analysis;
 
@@ -393,9 +582,17 @@ export const Dashboard = ({
   const handleSimulationRun = async () => {
     setRunning(true);
     setError(null);
+    setSimulationSuccessMessage(null);
+    setShowSimulationProgress(true);
+    setShowBackgroundToast(true);
+    setSimulationProgress(0);
+    setSimulationProgressDuration(3);
+    setSimulationActiveIndicator(true);
+    requestAnimationFrame(() => setSimulationProgress(95));
+
     try {
       const nextResult = normalizeSimulationResult(
-        await apiClient.post<SimulationResult>('/simulation/run', buildSimulationPayload(config), !guestMode),
+        await apiClient.post<SimulationResult>('/simulation/run', buildSimulationPayload(config), false),
       );
       startTransition(() => {
         setResult(nextResult);
@@ -403,12 +600,26 @@ export const Dashboard = ({
         setSelectedAgentId(nextResult.agent_snapshots[0]?.agent_id ?? null);
         setCompetitorAssistantSession({ run_id: null, messages: [] });
       });
+      persistSimulationResult(nextResult);
 
       const nextRuns = await apiClient.get<RecentRun[]>('/simulation/runs', !guestMode);
       setRuns(nextRuns);
+
+      setSimulationProgressDuration(0.35);
+      setSimulationProgress(100);
+      setShowBackgroundToast(false);
+      setSimulationSuccessMessage('Simulation complete');
+      window.setTimeout(() => {
+        setSimulationSuccessMessage(null);
+      }, 3200);
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : 'Simulation failed.');
+      setShowBackgroundToast(false);
+      setSimulationProgressDuration(0.2);
+      setSimulationProgress(0);
+      setShowSimulationProgress(false);
     } finally {
+      setSimulationActiveIndicator(false);
       setRunning(false);
     }
   };
@@ -448,19 +659,12 @@ export const Dashboard = ({
         setSelectedAgentId(selectedRun.agent_snapshots[0]?.agent_id ?? null);
         setCompetitorAssistantSession({ run_id: null, messages: [] });
       });
+      persistSimulationResult(selectedRun);
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : 'Unable to load that historical run.');
     } finally {
       setLoadingRunId(null);
     }
-  };
-
-  const scrollToSurface = (surfaceId: string) => {
-    if (typeof document === 'undefined') {
-      return;
-    }
-
-    document.getElementById(surfaceId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -518,44 +722,62 @@ export const Dashboard = ({
                     style={{ overflow: 'hidden' }}
                   >
                     <motion.section {...sectionMotion} className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-5">
-                      <MetricCard
-                        label="Revenue"
-                        value={formatCurrency(result?.summary.total_revenue ?? 0)}
-                        accentBorder="#FF6B00"
-                        hint="Gross revenue captured across the full simulated market window."
-                      />
-                      <MetricCard
-                        label="Unique buyers"
-                        value={String(result?.market_summary.unique_buyers ?? 0)}
-                        accentBorder="#C084FC"
-                        hint="Customers who converted at least once after repeated daily evaluation."
-                      />
-                      <MetricCard
-                        label="Conversion"
-                        value={formatPercent(result?.summary.conversion_rate ?? 0)}
-                        accentBorder="#00D4FF"
-                        hint="Full-population unique-buyer conversion rate for the current run."
-                      />
-                      <MetricCard
-                        label="Model quality"
-                        value={modelInfo?.roc_auc ? `${(modelInfo.roc_auc * 100).toFixed(1)} AUC` : 'Warm up'}
-                        accentBorder="#4ADE80"
-                        hint={
-                          modelInfo?.behavior_model_enabled
-                            ? `Hybrid intelligence with ${modelInfo.real_dataset_rows ?? 0} real-behavior rows.`
-                            : `Trained on ${modelInfo?.dataset_rows ?? 0} synthetic observations.`
-                        }
-                      />
-                      <MetricCard
-                        label="Discovery lift"
-                        value={formatPercent(result?.market_summary.recommendation_lift ?? 0)}
-                        accentBorder="#FBBF24"
-                        hint={
-                          result?.market_summary.target_visibility_rate
-                            ? `Target visibility ${formatPercent(result.market_summary.target_visibility_rate)} across recommendation slots.`
-                            : 'Recommendation influence appears after the first run.'
-                        }
-                      />
+                      <div style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                        <div style={metricShineStyle} />
+                        <div style={metricContentStyle}>
+                          <p style={metricLabelStyle}>Revenue</p>
+                          <p style={metricValueStyle}>{formatCurrency(result?.summary.total_revenue ?? 0)}</p>
+                          <p style={metricDescriptionStyle}>
+                            Gross revenue captured across the full simulated market window.
+                          </p>
+                        </div>
+                      </div>
+                      <div style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                        <div style={metricShineStyle} />
+                        <div style={metricContentStyle}>
+                          <p style={metricLabelStyle}>Unique buyers</p>
+                          <p style={metricValueStyle}>{String(result?.market_summary.unique_buyers ?? 0)}</p>
+                          <p style={metricDescriptionStyle}>
+                            Customers who converted at least once after repeated daily evaluation.
+                          </p>
+                        </div>
+                      </div>
+                      <div style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                        <div style={metricShineStyle} />
+                        <div style={metricContentStyle}>
+                          <p style={metricLabelStyle}>Conversion</p>
+                          <p style={metricValueStyle}>{formatPercent(result?.summary.conversion_rate ?? 0)}</p>
+                          <p style={metricDescriptionStyle}>
+                            Full-population unique-buyer conversion rate for the current run.
+                          </p>
+                        </div>
+                      </div>
+                      <div style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                        <div style={metricShineStyle} />
+                        <div style={metricContentStyle}>
+                          <p style={metricLabelStyle}>Model quality</p>
+                          <p style={metricValueStyle}>
+                            {modelInfo?.roc_auc ? `${(modelInfo.roc_auc * 100).toFixed(1)} AUC` : 'Warm up'}
+                          </p>
+                          <p style={metricDescriptionStyle}>
+                            {modelInfo?.behavior_model_enabled
+                              ? `Hybrid intelligence with ${modelInfo.real_dataset_rows ?? 0} real-behavior rows.`
+                              : `Trained on ${modelInfo?.dataset_rows ?? 0} synthetic observations.`}
+                          </p>
+                        </div>
+                      </div>
+                      <div style={metricCardStyle} onMouseMove={handleMetricTilt} onMouseLeave={resetMetricTilt}>
+                        <div style={metricShineStyle} />
+                        <div style={metricContentStyle}>
+                          <p style={metricLabelStyle}>Discovery lift</p>
+                          <p style={metricValueStyle}>{formatPercent(result?.market_summary.recommendation_lift ?? 0)}</p>
+                          <p style={metricDescriptionStyle}>
+                            {result?.market_summary.target_visibility_rate
+                              ? `Target visibility ${formatPercent(result.market_summary.target_visibility_rate)} across recommendation slots.`
+                              : 'Recommendation influence appears after the first run.'}
+                          </p>
+                        </div>
+                      </div>
                     </motion.section>
                   </motion.div>
                 ) : null}
@@ -582,6 +804,10 @@ export const Dashboard = ({
                         <SimulationPanel
                           config={config}
                           running={running}
+                          progress={simulationProgress}
+                          progressDuration={simulationProgressDuration}
+                          showProgress={showSimulationProgress}
+                          completionMessage={simulationSuccessMessage}
                           onChange={handleConfigChange}
                           onSubmit={handleSimulationRun}
                         />
@@ -627,99 +853,57 @@ export const Dashboard = ({
               </div>
 
               <div className="glass-panel rounded-[2rem] p-6">
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Earth ML engine surfaces</p>
-                      <h3 className="mt-3 text-2xl font-semibold text-white">Agent outcomes, reasoning, factors, history, and billing are still here</h3>
-                      <p className="mt-4 max-w-3xl text-sm leading-7 text-white/56">
-                        This is the old cockpit behavior area. After every run you can still inspect which agents buy, wait, or leave, open the full reasoning panel with factor percentages, reload history, and use Stripe billing exactly as before.
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => scrollToSurface('earth-agent-outcomes')}
-                        className="system-button system-button--secondary"
-                      >
-                        Open agents
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => scrollToSurface('earth-reasoning-stack')}
-                        className="system-button system-button--secondary"
-                      >
-                        Open reasoning + history
-                      </button>
-                    </div>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                  <div className="glass-card rounded-[1.5rem] p-4">
+                    <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Reasoning panel</p>
+                    <p className="mt-3 text-2xl font-semibold text-white">
+                      {selectedAgent ? selectedAgent.agent_id : 'Ready'}
+                    </p>
+                    <p className="mt-2 text-sm text-white/48">
+                      {selectedAgent?.decision_explanation
+                        ? `${selectedAgent.decision_explanation.explanation_lines.length} explanation lines and full factor percentages.`
+                        : 'Select any agent row to restore the full why-this-happened breakdown.'}
+                    </p>
                   </div>
-
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Buy</p>
-                      <p className="mt-3 text-2xl font-semibold text-emerald-200">{runActionSummary.buy}</p>
-                      <p className="mt-2 text-sm text-white/48">Buy decisions logged across the full run.</p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Wait</p>
-                      <p className="mt-3 text-2xl font-semibold text-white">{runActionSummary.wait}</p>
-                      <p className="mt-2 text-sm text-white/48">Wait decisions recorded across all daily frames.</p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Leave</p>
-                      <p className="mt-3 text-2xl font-semibold text-rose-200">{runActionSummary.leave}</p>
-                      <p className="mt-2 text-sm text-white/48">Leave decisions recorded across all daily frames.</p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Reasoning panel</p>
-                      <p className="mt-3 text-2xl font-semibold text-white">
-                        {selectedAgent ? selectedAgent.agent_id : 'Ready'}
-                      </p>
-                      <p className="mt-2 text-sm text-white/48">
-                        {selectedAgent?.decision_explanation
-                          ? `${selectedAgent.decision_explanation.explanation_lines.length} explanation lines and full factor percentages.`
-                          : 'Select any agent row to restore the full why-this-happened breakdown.'}
-                      </p>
-                    </div>
-                    <div className="glass-card rounded-[1.5rem] p-4">
-                      <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Saved surfaces</p>
-                      <p className="mt-3 text-2xl font-semibold text-white">
-                        {runs.length} run{runs.length === 1 ? '' : 's'}
-                      </p>
-                      <p className="mt-2 text-sm text-white/48">
-                        History reload and Stripe-backed billing remain wired in this cockpit.
-                      </p>
-                    </div>
+                  <div className="glass-card rounded-[1.5rem] p-4">
+                    <p className="text-[0.68rem] uppercase tracking-[0.22em] text-white/38">Saved surfaces</p>
+                    <p className="mt-3 text-2xl font-semibold text-white">
+                      {runs.length} run{runs.length === 1 ? '' : 's'}
+                    </p>
+                    <p className="mt-2 text-sm text-white/48">
+                      History reload and Stripe-backed billing remain wired in this cockpit.
+                    </p>
                   </div>
                 </div>
+              </div>
 
               <div className="grid gap-6 lg:grid-cols-2">
-                  <div className="glass-panel rounded-[2rem] p-5">
-                    <div className="mb-4 flex items-end justify-between">
-                      <div>
-                        <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Demand curve</p>
-                        <h3 className="mt-2 text-xl font-semibold text-white">Buyers over time</h3>
-                      </div>
-                      <span className="text-sm text-white/45">
-                        {result ? `${result.config.days} daily steps` : 'Awaiting first run'}
-                      </span>
+                <div className="glass-panel rounded-[2rem] p-5">
+                  <div className="mb-4 flex items-end justify-between">
+                    <div>
+                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Demand curve</p>
+                      <h3 className="mt-2 text-xl font-semibold text-white">Buyers over time</h3>
                     </div>
-                    <LineChart data={result?.daily_metrics ?? []} field="buyers" stroke="#ffffff" fill="#ffffff" />
+                    <span className="text-sm text-white/45">
+                      {result ? `${result.config.days} daily steps` : 'Awaiting first run'}
+                    </span>
                   </div>
-
-                  <div className="glass-panel rounded-[2rem] p-5">
-                    <div className="mb-4 flex items-end justify-between">
-                      <div>
-                        <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Revenue curve</p>
-                        <h3 className="mt-2 text-xl font-semibold text-white">Revenue over time</h3>
-                      </div>
-                      <span className="text-sm text-white/45">
-                        {result ? formatCurrency(result.summary.total_revenue) : '$0'}
-                      </span>
-                    </div>
-                    <LineChart data={result?.daily_metrics ?? []} field="revenue" stroke="#53ffb6" fill="#53ffb6" />
-                  </div>
+                  <LineChart data={result?.daily_metrics ?? []} field="buyers" stroke="#ffffff" fill="#ffffff" />
                 </div>
+
+                <div className="glass-panel rounded-[2rem] p-5">
+                  <div className="mb-4 flex items-end justify-between">
+                    <div>
+                      <p className="text-[0.68rem] uppercase tracking-[0.32em] text-white/42">Revenue curve</p>
+                      <h3 className="mt-2 text-xl font-semibold text-white">Revenue over time</h3>
+                    </div>
+                    <span className="text-sm text-white/45">
+                      {result ? formatCurrency(result.summary.total_revenue) : '$0'}
+                    </span>
+                  </div>
+                  <LineChart data={result?.daily_metrics ?? []} field="revenue" stroke="#53ffb6" fill="#53ffb6" />
+                </div>
+              </div>
             </motion.section>
 
             <motion.section {...sectionMotion} className="grid gap-6">

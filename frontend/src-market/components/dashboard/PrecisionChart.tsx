@@ -62,9 +62,7 @@ export const PrecisionChart = ({
   const maxValue = Math.max(...values, 1);
   const minValue = Math.min(...values, 0);
   const span = maxValue - minValue || 1;
-  const seriesColor = /revenue/i.test(title) ? '#FF6B2B' : '#00D4FF';
   const gradientId = `precision-fill-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-  const glowId = `precision-glow-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   const coordinates = points.map((point, index) => {
     const x = padding + (index * (width - padding * 2)) / Math.max(points.length - 1, 1);
     const y = height - padding - ((point.value - minValue) / span) * (height - padding * 2);
@@ -85,6 +83,18 @@ export const PrecisionChart = ({
     { length: Math.floor((height - padding * 2) / 50) + 1 },
     (_, index) => padding + index * 50,
   );
+  const segmentColor = (index: number) => {
+    if (index === 0) {
+      return '#9CA3AF';
+    }
+    if (values[index] > values[index - 1]) {
+      return '#15803D';
+    }
+    if (values[index] < values[index - 1]) {
+      return '#B91C1C';
+    }
+    return '#9CA3AF';
+  };
 
   return (
     <div className="glass-panel rounded-[2rem] p-6">
@@ -105,12 +115,9 @@ export const PrecisionChart = ({
         <svg viewBox={`0 0 ${width} ${height}`} className="h-[22rem] w-full">
           <defs>
             <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={seriesColor} stopOpacity="0.3" />
-              <stop offset="100%" stopColor={seriesColor} stopOpacity="0" />
+              <stop offset="0%" stopColor="rgba(229,231,235,0.08)" stopOpacity="1" />
+              <stop offset="100%" stopColor="rgba(229,231,235,0)" stopOpacity="1" />
             </linearGradient>
-            <filter id={glowId}>
-              <feGaussianBlur stdDeviation="4" />
-            </filter>
           </defs>
 
           <rect
@@ -128,7 +135,7 @@ export const PrecisionChart = ({
               x2={x}
               y1={padding}
               y2={height - padding}
-              stroke="rgba(255,255,255,0.04)"
+              stroke="rgba(255,255,255,0.03)"
             />
           ))}
 
@@ -139,7 +146,7 @@ export const PrecisionChart = ({
               x2={width - padding}
               y1={y}
               y2={y}
-              stroke="rgba(255,255,255,0.04)"
+              stroke="rgba(255,255,255,0.03)"
             />
           ))}
 
@@ -148,14 +155,14 @@ export const PrecisionChart = ({
             x2={padding}
             y1={padding}
             y2={height - padding}
-            stroke="rgba(255,255,255,0.08)"
+            stroke="rgba(255,255,255,0.05)"
           />
           <line
             x1={padding}
             x2={width - padding}
             y1={height - padding}
             y2={height - padding}
-            stroke="rgba(255,255,255,0.08)"
+            stroke="rgba(255,255,255,0.05)"
           />
 
           {tickValues.map((tick) => {
@@ -165,8 +172,8 @@ export const PrecisionChart = ({
                 <text
                   x={padding - 12}
                   y={y + 4}
-                  fill="rgba(255,255,255,0.38)"
-                  fontSize="10.4"
+                  fill="rgba(255,255,255,0.25)"
+                  fontSize="9.6"
                   fontFamily="JetBrains Mono, monospace"
                   textAnchor="end"
                 >
@@ -184,18 +191,10 @@ export const PrecisionChart = ({
             transition={{ duration: 1.8, ease: 'easeOut' }}
           />
 
-          <path
-            d={linePath}
-            fill="none"
-            stroke={seriesColor}
-            strokeWidth="8"
-            opacity="0.15"
-            filter={`url(#${glowId})`}
-          />
           <motion.path
             d={linePath}
             fill="none"
-            stroke={seriesColor}
+            stroke="#E5E7EB"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -204,15 +203,30 @@ export const PrecisionChart = ({
             transition={{ duration: 1.4, ease: 'easeOut' }}
           />
 
+          {coordinates.slice(1).map((point, index) => {
+            const previous = coordinates[index];
+            const color = segmentColor(index + 1);
+            return (
+              <path
+                key={`segment-${title}-${index}`}
+                d={`M ${previous.x} ${previous.y} L ${point.x} ${point.y}`}
+                fill="none"
+                stroke={color}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeOpacity={1}
+              />
+            );
+          })}
+
           {coordinates.map((point, index) => (
             <g key={`${title}-${points[index].label}`}>
               <circle
                 cx={point.x}
                 cy={point.y}
-                r={activeIndex === index ? 6 : 3.5}
-                fill="#07070F"
-                stroke={seriesColor}
-                strokeWidth={2}
+                r={3}
+                fill={segmentColor(index)}
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}
               />
@@ -236,13 +250,13 @@ export const PrecisionChart = ({
                   height="52"
                   rx="8"
                   fill="rgba(7,7,15,0.92)"
-                  stroke="rgba(0,212,255,0.3)"
+                  stroke="rgba(255,255,255,0.18)"
                 />
                 <text
                   x="12"
                   y="20"
                   fill="rgba(255,255,255,0.55)"
-                  fontSize="11"
+                  fontSize="9.6"
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {activePoint.label}
@@ -251,7 +265,7 @@ export const PrecisionChart = ({
                   x="12"
                   y="37"
                   fill="#ffffff"
-                  fontSize="14"
+                  fontSize="11.2"
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {valueFormatter(activePoint.value)}
@@ -265,8 +279,8 @@ export const PrecisionChart = ({
               key={`${title}-label-${points[index].label}`}
               x={point.x}
               y={height - 10}
-              fill="rgba(255,255,255,0.34)"
-              fontSize="10.4"
+              fill="rgba(255,255,255,0.25)"
+              fontSize="9.6"
               fontFamily="JetBrains Mono, monospace"
               textAnchor="middle"
             >
