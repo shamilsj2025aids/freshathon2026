@@ -8,6 +8,16 @@
   "remembered_notes": [],
   "recent_products": [
     {
+      "run_id": "0cdc8dd9-29e6-444c-9b8b-c46d190f4261",
+      "product_name": "Samsung Galaxy S25 ULTRA",
+      "recorded_at": "2026-04-07T02:47:52.831716+00:00"
+    },
+    {
+      "run_id": "1e605160-f848-4ca7-baa4-d7c748746ba5",
+      "product_name": "Samsung Galaxy S25 ULTRA",
+      "recorded_at": "2026-04-06T22:59:50.071815+00:00"
+    },
+    {
       "run_id": "4510e55a-b06e-45e1-b1fb-fd6d73a89e9a",
       "product_name": "Samsung Galaxy S25 ULTRA",
       "recorded_at": "2026-04-06T14:46:47.408051+00:00"
@@ -21,16 +31,6 @@
       "run_id": "d05e3cd0-781a-4a48-906f-b9a94e371fcb",
       "product_name": "Nebula Core",
       "recorded_at": "2026-04-06T05:33:52.878577+00:00"
-    },
-    {
-      "run_id": "c20b0fbe-76bc-4c0c-b432-3d1af056c8b9",
-      "product_name": "Samsung Galaxy S25 ULTRA",
-      "recorded_at": "2026-04-06T05:06:56.268404+00:00"
-    },
-    {
-      "run_id": "1b9c660c-cfa8-4b85-a47b-8c3912b90faa",
-      "product_name": "Samsung Galaxy S25 Ultra",
-      "recorded_at": "2026-04-06T02:06:55.482994+00:00"
     }
   ],
   "updated_at": "2026-04-06T14:03:07.494806+00:00"

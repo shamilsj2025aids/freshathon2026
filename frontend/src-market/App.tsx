@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { FutureShell, type FutureShellMode } from '@/components/system/FutureShell';
-import { SystemCore } from '@/components/system/SystemCore';
+import FutureBackdropScene from '@/components/system/FutureBackdropScene';
 import { useAuth } from '@/context/AuthContext';
 import { useHashRoute } from '@/utils/useHashRoute';
 import { PlanetNav } from '@/components/ui/PlanetNav';
+import IntroSequence from '@/pages/IntroSequence';
 
 const AuthPage = lazy(() =>
   import('@/pages/AuthPage').then((module) => ({ default: module.AuthPage })),
@@ -18,26 +19,12 @@ const Dashboard = lazy(() =>
   import('@/components/dashboard/Dashboard').then((module) => ({ default: module.Dashboard })),
 );
 
-const LoadingScreen = () => (
-  <div className="grid min-h-screen place-items-center px-6">
-    <div className="space-y-6 text-center">
-      <SystemCore
-        tone="entry"
-        size="md"
-        title="System Boot"
-        value="Future"
-        caption="Initializing market theatre"
-      />
-      <p className="text-sm uppercase tracking-[0.4em] text-white/42">Loading live simulation systems</p>
-    </div>
-  </div>
-);
-
 export default function App() {
   const { user, loading, signInWithProvider, signInWithMagicLink } = useAuth();
   const { route, navigate } = useHashRoute();
   const location = window.location;
   const isAuthPage = route === 'auth' || location.pathname === '/auth';
+  const [introComplete, setIntroComplete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -60,6 +47,8 @@ export default function App() {
       return;
     }
 
+    if (!introComplete) return;
+
     setGuestMode(false);
     setAuthError(null);
     setAuthNotice(null);
@@ -79,12 +68,14 @@ export default function App() {
         true
       );
     }
-  }, [navigate, route, user]);
+  }, [introComplete, navigate, route, user]);
 
   useEffect(() => {
     if (loading) {
       return;
     }
+
+    if (!introComplete) return;
 
     if (!user && !guestMode) {
       if (route !== 'auth') {
@@ -96,7 +87,7 @@ export default function App() {
     if (guestMode && route === 'auth') {
       navigate('sun', true);
     }
-  }, [guestMode, loading, navigate, route, user]);
+  }, [guestMode, introComplete, loading, navigate, route, user]);
 
   const handleProviderLogin = async (provider: 'google' | 'github') => {
     setBusy(true);
@@ -146,6 +137,24 @@ export default function App() {
           ? 'intelligence'
           : 'cockpit';
 
+  if (user && !introComplete) {
+    return (
+      <>
+        {/* Real solar system renders behind the intro */}
+        <div style={{ position: 'fixed', inset: 0, zIndex: 0 }}>
+          <Suspense fallback={null}>
+            <FutureBackdropScene mode="entry" />
+          </Suspense>
+        </div>
+        <IntroSequence
+          onComplete={() => {
+            setIntroComplete(true);
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <div
@@ -159,7 +168,7 @@ export default function App() {
       </div>
       <FutureShell mode={shellMode} disableTopPadding={isAuthPage}>
         {loading ? (
-          <LoadingScreen />
+          null
         ) : (
           <AnimatePresence mode="wait">
             <motion.div
@@ -169,7 +178,7 @@ export default function App() {
               exit={{ opacity: 0, y: -18, filter: 'blur(10px)' }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
             >
-              <Suspense fallback={<LoadingScreen />}>
+              <Suspense fallback={null}>
                 {route === 'sun' && (user || guestMode) ? (
                   <SunLobby />
                 ) : !user && !guestMode ? (

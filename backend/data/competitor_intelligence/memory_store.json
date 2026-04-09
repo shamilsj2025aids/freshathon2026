@@ -13,10 +13,10 @@
       "last_success_probability_delta": 0.022711908990837217
     },
     "pricing_misalignment": {
-      "count": 311,
+      "count": 315,
       "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
-      "last_seen_at": "2026-04-06T05:50:44.332254+00:00",
-      "last_success_probability_delta": 0.0724696758644626
+      "last_seen_at": "2026-04-09T15:53:29.173765+00:00",
+      "last_success_probability_delta": 0.07188623463177553
     },
     "low_engagement_pattern": {
       "count": 36,
@@ -26,26 +26,6 @@
     }
   },
   "recent_mistakes": [
-    {
-      "pattern_key": "audience_mismatch",
-      "mistake": "Silk Purse Value is chasing the wrong audience for the current market pocket.",
-      "recorded_at": "2026-04-05T07:16:56.615529+00:00"
-    },
-    {
-      "pattern_key": "low_engagement_pattern",
-      "mistake": "Card Holder Signature has a discovery problem: its listing quality is acceptable, but engagement is too weak.",
-      "recorded_at": "2026-04-05T07:16:56.615529+00:00"
-    },
-    {
-      "pattern_key": "audience_mismatch",
-      "mistake": "LifeStraw Personal Water Filter for Hiking, Camping, Travel, and Emergency Preparedness is chasing the wrong audience for the current market pocket.",
-      "recorded_at": "2026-04-05T07:17:13.737540+00:00"
-    },
-    {
-      "pattern_key": "pricing_misalignment",
-      "mistake": "TomCare Cube Storage 9-Cube Closet Organizer Shelves Plastic Storage Cube Organizer DIY Closet Organizer Storage Cabinet Modular Book Shelf Shelving for Bedroom Living Room Office Pure White is overpriced relative to its realized demand.",
-      "recorded_at": "2026-04-05T07:17:30.184585+00:00"
-    },
     {
       "pattern_key": "pricing_misalignment",
       "mistake": "Aveeno Baby Mommy & Me Daily Bathtime Gift Set Including Baby Wash & Shampoo, Calming Baby Bath & Wash, Baby Moisturizing Lotion & Stress Relief Body Wash for Mom, Soap-Free, 4 Items is overpriced relative to its realized demand.",
@@ -145,6 +125,26 @@
       "pattern_key": "pricing_misalignment",
       "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
       "recorded_at": "2026-04-06T05:50:44.332254+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-06T22:59:02.571717+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-07T02:40:39.546730+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-09T00:31:45.513560+00:00"
+    },
+    {
+      "pattern_key": "pricing_misalignment",
+      "mistake": "Vikisda Google Pixel 6a \u30b1\u30fc\u30b9 \u8010\u885d\u6483 Pixel 6a \u30af\u30ea\u30a2 \u30b1\u30fc\u30b9 \u6307\u7d0b\u8a8d\u8a3c\u5bfe\u5fdc \u30ac\u30e9\u30b9\u30d5\u30a3\u30eb\u30e02\u679a Google Pixel 6a \u30b1\u30fc\u30b9 \u4e8c\u5c64\u69cb\u9020 \u56db\u9685\u6ed1\u308a \u885d\u6483\u5438\u53ce \u8d85\u8584\u578b \u5168\u9762\u4fdd\u8b77 \u30b7\u30ea\u30b3\u30f3\u7d20\u6750 \u900f\u660e \u64e6\u308a\u50b7\u9632\u6b62 \u67d4\u3089\u304b\u3044\u624b\u89e6\u308a\u6ed1\u308a\u6b62\u3081 \u9ec4\u5909\u9632\u6b62 \u885d\u6483\u30b1\u30fc\u30b9 TPU \u30ec\u30f3\u30ba\u4fdd\u8b77 \u8584\u578b \u8efd\u91cf is overpriced relative to its realized demand.",
+      "recorded_at": "2026-04-09T15:53:29.173765+00:00"
     }
   ]
 }
