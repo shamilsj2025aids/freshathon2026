@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useHashRoute } from '@/utils/useHashRoute';
 import { PlanetNav } from '@/components/ui/PlanetNav';
 import IntroSequence from '@/pages/IntroSequence';
+import { SettingsPage } from '@/pages/SettingsPage';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 
 const AuthPage = lazy(() =>
   import('@/pages/AuthPage').then((module) => ({ default: module.AuthPage })),
@@ -22,13 +24,19 @@ const Dashboard = lazy(() =>
 export default function App() {
   const { user, loading, signInWithProvider, signInWithMagicLink } = useAuth();
   const { route, navigate } = useHashRoute();
-  const location = window.location;
-  const isAuthPage = route === 'auth' || location.pathname === '/auth';
+  const isAuthPage = route === 'auth';
   const [introComplete, setIntroComplete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [guestMode, setGuestMode] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    const handler = () => setSettingsOpen(true);
+    window.addEventListener('openSolarSettings', handler);
+    return () => window.removeEventListener('openSolarSettings', handler);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -148,6 +156,7 @@ export default function App() {
         </div>
         <IntroSequence
           onComplete={() => {
+            window.location.hash = '#/';
             setIntroComplete(true);
           }}
         />
@@ -157,15 +166,7 @@ export default function App() {
 
   return (
     <>
-      <div
-        style={
-          isAuthPage
-            ? { display: 'none', height: 0, margin: 0, padding: 0 }
-            : undefined
-        }
-      >
-        <PlanetNav />
-      </div>
+      {user && <PlanetNav />}
       <FutureShell mode={shellMode} disableTopPadding={isAuthPage}>
         {loading ? (
           null
@@ -209,6 +210,11 @@ export default function App() {
           </AnimatePresence>
         )}
       </FutureShell>
+      {settingsOpen && (
+        <ErrorBoundary>
+          <SettingsPage onClose={() => setSettingsOpen(false)} />
+        </ErrorBoundary>
+      )}
     </>
   );
 }

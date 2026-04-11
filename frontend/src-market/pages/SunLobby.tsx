@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -41,10 +41,19 @@ const cards: PlanetCard[] = [
   },
 ];
 
-const cardThumbnails: Record<PlanetCard['name'], string> = {
-  EARTH: 'radial-gradient(circle at 35% 35%, #4ade80, #1d4ed8, #0f172a)',
-  MERCURY: 'radial-gradient(circle at 35% 35%, #d1d5db, #6b7280, #1f2937)',
-  MARS: 'radial-gradient(circle at 35% 35%, #f87171, #b91c1c, #1c0a0a)',
+const cardThumbnails: Record<PlanetCard['name'], { image: string; shadow: string }> = {
+  EARTH: {
+    image: 'url(/textures/solar/earth_day.jpg)',
+    shadow: '0 0 30px rgba(68,136,255,0.3), 0 8px 32px rgba(0,0,0,0.7)',
+  },
+  MERCURY: {
+    image: 'url(/textures/solar/mercury.jpg)',
+    shadow: '0 0 30px rgba(180,180,180,0.25), 0 8px 32px rgba(0,0,0,0.7)',
+  },
+  MARS: {
+    image: 'url(/textures/solar/mars.jpg)',
+    shadow: '0 0 30px rgba(200,80,60,0.3), 0 8px 32px rgba(0,0,0,0.7)',
+  },
 };
 
 const hexToRgba = (hex: string, alpha: number) => {
@@ -67,6 +76,8 @@ const hexToRgba = (hex: string, alpha: number) => {
 export const SunLobby = () => {
   const { signOut, user } = useAuth();
   const [activeIndex, setActiveIndex] = useState(1);
+  const displayName = localStorage.getItem('solarDisplayName');
+  const authLabel = displayName || user?.email || 'Guest';
 
   const handleLogout = async () => {
     await signOut();
@@ -125,7 +136,7 @@ export const SunLobby = () => {
                 letterSpacing: '0.08em',
               }}
             >
-              {user?.email ?? (user as { user_metadata?: { name?: string } } | null)?.user_metadata?.name ?? 'user'}
+              {authLabel}
             </span>
           </div>
         </div>
@@ -143,59 +154,64 @@ export const SunLobby = () => {
         </p>
 
         <div className="mt-8 grid place-items-center" style={{ perspective: '1400px' }}>
-          <div className="flex items-center justify-center gap-4 sm:gap-6">
-            {orderedCards.map(({ card, position, index }) => {
-              const isActive = position === 'center';
-              const transform =
-                position === 'left'
-                  ? 'scale(0.88) rotateY(12deg)'
-                  : position === 'right'
-                    ? 'scale(0.88) rotateY(-12deg)'
-                    : 'scale(1.08) rotateY(0deg)';
+          <LayoutGroup>
+            <div className="flex items-center justify-center gap-4 sm:gap-6">
+              {orderedCards.map(({ card, position, index }) => {
+                const isActive = position === 'center';
+                const animate =
+                  position === 'left'
+                    ? { x: -300, rotateY: 8, scale: 0.88, opacity: 0.65 }
+                    : position === 'right'
+                      ? { x: 300, rotateY: -8, scale: 0.88, opacity: 0.65 }
+                      : { x: 0, rotateY: 0, scale: 1.08, opacity: 1 };
 
-              return (
-                <motion.button
-                  key={`${card.name}-${position}`}
-                  layout
-                  layoutId={`planet-card-${card.name}`}
-                  type="button"
-                  onClick={() => handleCardClick(index, card.route)}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 60,
-                    damping: 20,
-                    mass: 1.2,
-                    duration: 0.6,
-                    ease: [0.25, 0.1, 0.25, 1],
-                  }}
-                  style={{
-                    width: 280,
-                    padding: '2rem',
-                    borderRadius: 20,
-                    border: isActive
-                      ? `1px solid ${hexToRgba(card.accentColor, 0.4)}`
-                      : '1px solid rgba(255,255,255,0.1)',
-                    background: 'rgba(7,7,15,0.75)',
-                    backdropFilter: 'blur(20px)',
-                    WebkitBackdropFilter: 'blur(20px)',
-                    transform,
-                    opacity: isActive ? 1 : 0.65,
-                    color: 'white',
-                    textAlign: 'center',
-                    boxShadow: isActive ? `0 0 40px ${hexToRgba(card.accentColor, 0.15)}` : 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div
+                return (
+                  <motion.button
+                    key={card.name}
+                    layout
+                    layoutId={`card-${card.name.toLowerCase()}`}
+                    type="button"
+                    onClick={() => handleCardClick(index, card.route)}
+                    animate={animate}
+                    transition={
+                      isActive
+                        ? { type: 'spring', stiffness: 180, damping: 32 }
+                        : {
+                          type: 'spring',
+                          stiffness: 120,
+                          damping: 28,
+                          mass: 1.4,
+                        }
+                    }
                     style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: '50%',
-                      margin: '0 auto 1rem',
-                      background: cardThumbnails[card.name],
-                      boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
+                      width: 280,
+                      padding: '2rem',
+                      borderRadius: 20,
+                      border: isActive
+                        ? `1px solid ${hexToRgba(card.accentColor, 0.4)}`
+                        : '1px solid rgba(255,255,255,0.1)',
+                      background: 'rgba(7,7,15,0.75)',
+                      backdropFilter: 'blur(20px)',
+                      WebkitBackdropFilter: 'blur(20px)',
+                      color: 'white',
+                      textAlign: 'center',
+                      boxShadow: isActive ? `0 0 40px ${hexToRgba(card.accentColor, 0.15)}` : 'none',
+                      cursor: 'pointer',
                     }}
-                  />
+                  >
+                    <div
+                      style={{
+                        width: '100px',
+                        height: '100px',
+                        borderRadius: '50%',
+                        margin: '0 auto 1.5rem',
+                        backgroundImage: cardThumbnails[card.name].image,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        boxShadow: cardThumbnails[card.name].shadow,
+                        flexShrink: 0,
+                      }}
+                    />
 
                   <p
                     style={{
@@ -264,29 +280,30 @@ export const SunLobby = () => {
                     {card.fact}
                   </p>
 
-                  <AnimatePresence initial={false}>
-                    {isActive ? (
-                      <motion.p
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 4 }}
-                        transition={{ duration: 0.2, ease: 'easeOut' }}
-                        style={{
-                          margin: '1rem 0 0',
-                          fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: '0.76rem',
-                          letterSpacing: '0.18em',
-                          color: card.accentColor,
-                        }}
-                      >
-                        ENTER →
-                      </motion.p>
-                    ) : null}
-                  </AnimatePresence>
-                </motion.button>
-              );
-            })}
-          </div>
+                    <AnimatePresence initial={false}>
+                      {isActive ? (
+                        <motion.p
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 4 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          style={{
+                            margin: '1rem 0 0',
+                            fontFamily: 'JetBrains Mono, monospace',
+                            fontSize: '0.76rem',
+                            letterSpacing: '0.18em',
+                            color: card.accentColor,
+                          }}
+                        >
+                          ENTER →
+                        </motion.p>
+                      ) : null}
+                    </AnimatePresence>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
         </div>
 
         <div
@@ -331,55 +348,26 @@ export const SunLobby = () => {
         </div>
 
         <div className="text-center">
-          <button
-            type="button"
-            onClick={() => {
-              window.location.hash = '#/auth';
-            }}
-            style={{
-              display: 'block',
-              margin: '0 auto 0.75rem',
-              border: 'none',
-              background: 'transparent',
-              color: 'rgba(255,255,255,0.4)',
-              fontFamily: 'JetBrains Mono, monospace',
-              fontSize: '0.75rem',
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
-              cursor: 'pointer',
-            }}
-          >
-            ACCESS COCKPIT →
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            style={{
-              display: 'block',
-              margin: '0 auto 0.75rem',
-              border: 'none',
-              background: 'transparent',
-              color: 'rgba(255,255,255,0.3)',
-              fontFamily: 'JetBrains Mono, monospace',
-              fontSize: '0.75rem',
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
-              cursor: 'pointer',
-            }}
-          >
-            LOG OUT
-          </button>
-          <p
-            style={{
-              display: 'block',
-              margin: '0.5rem 0 0',
-              color: 'rgba(255,255,255,0.2)',
-              fontFamily: 'JetBrains Mono, monospace',
-              fontSize: '0.7rem',
-            }}
-          >
-            Sign in to save runs and unlock persistent history
-          </p>
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              style={{
+                display: 'block',
+                margin: '0 auto 0.75rem',
+                border: 'none',
+                background: 'transparent',
+                color: 'rgba(255,255,255,0.3)',
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.75rem',
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                cursor: 'pointer',
+              }}
+            >
+              LOG OUT
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

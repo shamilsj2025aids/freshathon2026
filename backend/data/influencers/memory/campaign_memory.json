@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-04-09T15:53:28.886731+00:00",
+  "updated_at": "2026-04-09T22:40:46.062794+00:00",
   "records": [
     {
       "key": "cama_mesa_banho|core|instagram|family-shopping-parenting-and-home-routines",
@@ -1716,12 +1716,12 @@
       "platform": "youtube",
       "niche_slug": "consumer-tech-and-gadget-review-content",
       "source": "curated_catalog",
-      "success_score": 0.5507669548172258,
-      "visibility_lift": 0.13726000000000002,
-      "conversion_lift": 0.06323000000000001,
-      "roas": 3.084,
-      "campaign_count": 10,
-      "updated_at": "2026-04-09T15:53:28.883972+00:00"
+      "success_score": 0.5524467943519498,
+      "visibility_lift": 0.1373727272727273,
+      "conversion_lift": 0.06330000000000001,
+      "roas": 3.089090909090909,
+      "campaign_count": 11,
+      "updated_at": "2026-04-09T22:40:46.060191+00:00"
     },
     {
       "key": "electronics_mobile|premium|instagram|everyday-gadgets-and-creator-utility",
@@ -1730,12 +1730,12 @@
       "platform": "instagram",
       "niche_slug": "everyday-gadgets-and-creator-utility",
       "source": "instagram_import",
-      "success_score": 0.4317172924795634,
-      "visibility_lift": 0.14351,
-      "conversion_lift": 0.06187999999999999,
-      "roas": 0.6019999999999999,
-      "campaign_count": 10,
-      "updated_at": "2026-04-09T15:53:28.883972+00:00"
+      "success_score": 0.4330456892752083,
+      "visibility_lift": 0.1435818181818182,
+      "conversion_lift": 0.06191818181818181,
+      "roas": 0.6027272727272727,
+      "campaign_count": 11,
+      "updated_at": "2026-04-09T22:40:46.060191+00:00"
     },
     {
       "key": "electronics_mobile|premium|youtube|tech-reviews-and-gadget-explainers",
@@ -1744,12 +1744,12 @@
       "platform": "youtube",
       "niche_slug": "tech-reviews-and-gadget-explainers",
       "source": "youtube_live",
-      "success_score": 0.4894429755964464,
-      "visibility_lift": 0.11100333333333333,
-      "conversion_lift": 0.055099999999999996,
-      "roas": 8.386000000000005,
-      "campaign_count": 30,
-      "updated_at": "2026-04-09T15:53:28.883972+00:00"
+      "success_score": 0.49178837640625894,
+      "visibility_lift": 0.1111878787878788,
+      "conversion_lift": 0.0552030303030303,
+      "roas": 8.434242424242427,
+      "campaign_count": 33,
+      "updated_at": "2026-04-09T22:40:46.060191+00:00"
     }
   ]
 }

@@ -1,7 +1,6 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { ArrowLeft, Bot, BrainCircuit, Radar, Sparkles, Target } from 'lucide-react';
-import { SystemCore } from '@/components/system/SystemCore';
+import { Bot, BrainCircuit, Radar, Sparkles } from 'lucide-react';
 import type { ModelInfo, RecentRun, SimulationResult } from '@/types';
 import { formatCurrency, formatPercent } from '@/utils/format';
 import { InfluencerRecommendationPanel } from './InfluencerRecommendationPanel';
@@ -99,6 +98,8 @@ export const AnalyticsPage = ({
   onOpenIntelligence,
 }: AnalyticsPageProps) => {
   const [storedResult, setStoredResult] = useState<SimulationResult | null>(null);
+  const [zoomedGraph, setZoomedGraph] = useState<string | null>(null);
+  const [zoomedData, setZoomedData] = useState<any>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -122,6 +123,17 @@ export const AnalyticsPage = ({
       setStoredResult(result);
     }
   }, [result]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setZoomedGraph(null);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const activeResult = result ?? storedResult;
 
@@ -167,6 +179,23 @@ export const AnalyticsPage = ({
     (left, right) => right.impressions - left.impressions,
   );
   const leadChannel = channelPerformance[0];
+  const zoomValues: number[] = Array.isArray(zoomedData?.points)
+    ? zoomedData.points
+      .map((point: { value?: number }) => Number(point?.value ?? 0))
+      .filter((value: number) => Number.isFinite(value))
+    : Array.isArray(zoomedData?.products)
+      ? zoomedData.products
+        .map((product: { recommendations?: number }) => Number(product?.recommendations ?? 0))
+        .filter((value: number) => Number.isFinite(value))
+      : [];
+  const summaryMin = zoomValues.length ? Math.min(...zoomValues) : 0;
+  const summaryMax = zoomValues.length ? Math.max(...zoomValues) : 0;
+  const summaryAvg = zoomValues.length ? zoomValues.reduce((sum, value) => sum + value, 0) / zoomValues.length : 0;
+  const getZoomCardStyle = (graphTitle: string) => ({
+    cursor: 'zoom-in',
+    transform: zoomedGraph === graphTitle ? 'scale(1.02)' : 'scale(1)',
+    transition: 'transform 0.22s ease',
+  });
 
   return (
     <div className="space-y-8">
@@ -177,49 +206,7 @@ export const AnalyticsPage = ({
       </div>
       <motion.section {...sectionMotion}>
         <Card>
-          <div className="grid gap-8 xl:grid-cols-[1.1fr,0.9fr] xl:items-center">
-            <div className="space-y-5">
-              <span className="hud-pill">
-                <Target className="h-4 w-4" />
-                Legendary graph room
-              </span>
-              <div className="space-y-4">
-                <h2 className="max-w-4xl text-4xl font-semibold text-white sm:text-5xl">
-                  Every simulation becomes a live market intelligence wall with precise, high-contrast signal readouts.
-                </h2>
-                <p className="max-w-3xl text-sm leading-8 text-white/58 sm:text-base">
-                  This page isolates the graph experience from the cockpit so pricing, demand, conversion,
-                  discovery, and competition can be read with more focus and more precision.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <Card>
-                <SystemCore
-                  tone="analytics"
-                  size="md"
-                  title="Mercury Observatory"
-                  value="Mercury"
-                  caption={`${activeResult.daily_metrics.length} frames with ${formatPercent(activeResult.market_summary.recommendation_lift ?? 0)} lift and ${activeResult.market_summary.channel_performance?.length ?? 0} live channel traces.`}
-                  orbitLabels={['Sun Auth', 'Earth ML', 'Mars AI']}
-                />
-              </Card>
-
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={onReturnToCockpit} className="system-button system-button--secondary">
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to cockpit
-                </button>
-                <button type="button" onClick={onOpenIntelligence} className="system-button system-button--secondary">
-                  <Bot className="h-4 w-4" />
-                  Open AI room
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <Card>
               <p style={labelStyle}>Revenue</p>
               <p style={valueStyle}>{formatCurrency(activeResult.summary.total_revenue)}</p>
@@ -262,60 +249,145 @@ export const AnalyticsPage = ({
 
       <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <PrecisionChart
-            eyebrow="Demand curve"
-            title="Buyers over time"
-            description="Watch how quickly demand accelerates, cools, or stalls as social proof and agent memory compound across days."
-            color="#ffffff"
-            points={buyerPoints}
-            valueFormatter={(value) => `${value.toFixed(0)} buyers`}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Buyers over time');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'Demand curve',
+                title: 'Buyers over time',
+                description:
+                  'Watch how quickly demand accelerates, cools, or stalls as social proof and agent memory compound across days.',
+                color: '#ffffff',
+                points: buyerPoints,
+                valueFormatter: (value: number) => `${value.toFixed(0)} buyers`,
+              });
+            }}
+            style={getZoomCardStyle('Buyers over time')}
+          >
+            <PrecisionChart
+              eyebrow="Demand curve"
+              title="Buyers over time"
+              description="Watch how quickly demand accelerates, cools, or stalls as social proof and agent memory compound across days."
+              color="#ffffff"
+              points={buyerPoints}
+              valueFormatter={(value) => `${value.toFixed(0)} buyers`}
+            />
+          </div>
         </Card>
         <Card>
-          <PrecisionChart
-            eyebrow="Revenue curve"
-            title="Revenue over time"
-            description="Daily revenue shows whether the chosen price and discount strategy produced a fast peak or a steadier conversion arc."
-            color="#53ffb6"
-            points={revenuePoints}
-            valueFormatter={formatCurrency}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Revenue over time');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'Revenue curve',
+                title: 'Revenue over time',
+                description:
+                  'Daily revenue shows whether the chosen price and discount strategy produced a fast peak or a steadier conversion arc.',
+                color: '#53ffb6',
+                points: revenuePoints,
+                valueFormatter: formatCurrency,
+              });
+            }}
+            style={getZoomCardStyle('Revenue over time')}
+          >
+            <PrecisionChart
+              eyebrow="Revenue curve"
+              title="Revenue over time"
+              description="Daily revenue shows whether the chosen price and discount strategy produced a fast peak or a steadier conversion arc."
+              color="#53ffb6"
+              points={revenuePoints}
+              valueFormatter={formatCurrency}
+            />
+          </div>
         </Card>
       </motion.section>
 
       <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <PrecisionChart
-            eyebrow="Conversion trace"
-            title="Conversion rate by day"
-            description="This tracks conversion among the shoppers who actually reached the offer that day, which makes the day-by-day readout closer to a real marketplace traffic curve."
-            color="#9cc6ff"
-            points={conversionPoints}
-            valueFormatter={formatPercent}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Conversion rate by day');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'Conversion trace',
+                title: 'Conversion rate by day',
+                description:
+                  'This tracks conversion among the shoppers who actually reached the offer that day, which makes the day-by-day readout closer to a real marketplace traffic curve.',
+                color: '#9cc6ff',
+                points: conversionPoints,
+                valueFormatter: formatPercent,
+              });
+            }}
+            style={getZoomCardStyle('Conversion rate by day')}
+          >
+            <PrecisionChart
+              eyebrow="Conversion trace"
+              title="Conversion rate by day"
+              description="This tracks conversion among the shoppers who actually reached the offer that day, which makes the day-by-day readout closer to a real marketplace traffic curve."
+              color="#9cc6ff"
+              points={conversionPoints}
+              valueFormatter={formatPercent}
+            />
+          </div>
         </Card>
         <Card>
-          <PrecisionChart
-            eyebrow="Recommendation pressure"
-            title="Target visibility by day"
-            description="Visibility tracks how often the main product reached recommendation slots rather than relying only on organic discovery."
-            color="#e8f1ff"
-            points={visibilityPoints}
-            valueFormatter={formatPercent}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Target visibility by day');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'Recommendation pressure',
+                title: 'Target visibility by day',
+                description:
+                  'Visibility tracks how often the main product reached recommendation slots rather than relying only on organic discovery.',
+                color: '#e8f1ff',
+                points: visibilityPoints,
+                valueFormatter: formatPercent,
+              });
+            }}
+            style={getZoomCardStyle('Target visibility by day')}
+          >
+            <PrecisionChart
+              eyebrow="Recommendation pressure"
+              title="Target visibility by day"
+              description="Visibility tracks how often the main product reached recommendation slots rather than relying only on organic discovery."
+              color="#e8f1ff"
+              points={visibilityPoints}
+              valueFormatter={formatPercent}
+            />
+          </div>
         </Card>
       </motion.section>
 
       <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-[1.2fr,0.8fr]">
         <Card>
-          <PrecisionChart
-            eyebrow="Incremental influence"
-            title="Recommendation lift by day"
-            description="Lift shows the measured difference between recommended and non-recommended target conversion during the run."
-            color="#71ffd2"
-            points={liftPoints}
-            valueFormatter={formatPercent}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Recommendation lift by day');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'Incremental influence',
+                title: 'Recommendation lift by day',
+                description:
+                  'Lift shows the measured difference between recommended and non-recommended target conversion during the run.',
+                color: '#71ffd2',
+                points: liftPoints,
+                valueFormatter: formatPercent,
+              });
+            }}
+            style={getZoomCardStyle('Recommendation lift by day')}
+          >
+            <PrecisionChart
+              eyebrow="Incremental influence"
+              title="Recommendation lift by day"
+              description="Lift shows the measured difference between recommended and non-recommended target conversion during the run."
+              color="#71ffd2"
+              points={liftPoints}
+              valueFormatter={formatPercent}
+            />
+          </div>
         </Card>
 
         <Card>
@@ -371,30 +443,78 @@ export const AnalyticsPage = ({
 
       <motion.section {...sectionMotion} className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <PrecisionChart
-            eyebrow="After-sales friction"
-            title="Refund value by day"
-            description="Refunds reveal when returns and cancellations started to eat into the gross demand story."
-            color="#f7d7d7"
-            points={refundPoints}
-            valueFormatter={formatCurrency}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Refund value by day');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'After-sales friction',
+                title: 'Refund value by day',
+                description:
+                  'Refunds reveal when returns and cancellations started to eat into the gross demand story.',
+                color: '#f7d7d7',
+                points: refundPoints,
+                valueFormatter: formatCurrency,
+              });
+            }}
+            style={getZoomCardStyle('Refund value by day')}
+          >
+            <PrecisionChart
+              eyebrow="After-sales friction"
+              title="Refund value by day"
+              description="Refunds reveal when returns and cancellations started to eat into the gross demand story."
+              color="#f7d7d7"
+              points={refundPoints}
+              valueFormatter={formatCurrency}
+            />
+          </div>
         </Card>
         <Card>
-          <PrecisionChart
-            eyebrow="Order stability"
-            title="Returns and cancellations by day"
-            description="This tracks the count of post-purchase problems so you can separate conversion from retained demand."
-            color="#ffc76a"
-            points={frictionPoints}
-            valueFormatter={(value) => `${value.toFixed(0)} issues`}
-          />
+          <div
+            onClick={() => {
+              setZoomedGraph('Returns and cancellations by day');
+              setZoomedData({
+                type: 'precision',
+                eyebrow: 'Order stability',
+                title: 'Returns and cancellations by day',
+                description:
+                  'This tracks the count of post-purchase problems so you can separate conversion from retained demand.',
+                color: '#ffc76a',
+                points: frictionPoints,
+                valueFormatter: (value: number) => `${value.toFixed(0)} issues`,
+              });
+            }}
+            style={getZoomCardStyle('Returns and cancellations by day')}
+          >
+            <PrecisionChart
+              eyebrow="Order stability"
+              title="Returns and cancellations by day"
+              description="This tracks the count of post-purchase problems so you can separate conversion from retained demand."
+              color="#ffc76a"
+              points={frictionPoints}
+              valueFormatter={(value) => `${value.toFixed(0)} issues`}
+            />
+          </div>
         </Card>
       </motion.section>
 
       <motion.section {...sectionMotion}>
         <Card>
-          <VisibilityBarChart products={activeResult.market_summary.product_visibility ?? []} />
+          <div
+            onClick={() => {
+              setZoomedGraph('Product visibility arena');
+              setZoomedData({
+                type: 'visibility',
+                title: 'Product visibility arena',
+                description:
+                  'This shows which products won recommendation slots and how much of that attention turned into purchases.',
+                products: activeResult.market_summary.product_visibility ?? [],
+              });
+            }}
+            style={getZoomCardStyle('Product visibility arena')}
+          >
+            <VisibilityBarChart products={activeResult.market_summary.product_visibility ?? []} />
+          </div>
         </Card>
       </motion.section>
 
@@ -527,6 +647,206 @@ export const AnalyticsPage = ({
           <RunHistoryPanel runs={runs} />
         </Card>
       </motion.section>
+
+      <AnimatePresence>
+        {zoomedGraph ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setZoomedGraph(null)}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              width: '100vw',
+              height: '100vh',
+              zIndex: 9999,
+              background: 'rgba(0,0,0,0.92)',
+              backdropFilter: 'blur(20px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: 0,
+              padding: 0,
+              transform: 'none',
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 10 }}
+              transition={{ type: 'spring', stiffness: 240, damping: 26 }}
+              onClick={(e) => e.stopPropagation()}
+              onMouseMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientY - r.top) / r.height - 0.5) * -4;
+                const y = ((e.clientX - r.left) / r.width - 0.5) * 4;
+                e.currentTarget.style.transform = `perspective(1200px) rotateX(${x}deg) rotateY(${y}deg)`;
+                e.currentTarget.style.transition = 'transform 0.1s ease';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
+                e.currentTarget.style.transition = 'transform 0.5s ease';
+              }}
+              style={{
+                position: 'relative',
+                margin: '0 auto',
+                width: 'min(900px, 88vw)',
+                maxHeight: '80vh',
+                overflowY: 'auto',
+                background: 'linear-gradient(145deg, #111113, #0A0A0C)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '24px',
+                padding: '2.5rem',
+                boxShadow: `
+                  0 0 0 1px rgba(255,255,255,0.04),
+                  0 40px 120px rgba(0,0,0,0.95),
+                  inset 0 1px 0 rgba(255,255,255,0.06)
+                `,
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '24px',
+                  background: 'linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 50%)',
+                  pointerEvents: 'none',
+                  zIndex: 1,
+                }}
+              />
+
+              <div
+                style={{
+                  position: 'relative',
+                  zIndex: 2,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setZoomedGraph(null)}
+                  style={{
+                    position: 'absolute',
+                    top: '1.25rem',
+                    right: '1.25rem',
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: '0.7rem',
+                    color: 'rgba(255,255,255,0.35)',
+                    background: 'none',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '6px',
+                    padding: '0.3rem 0.6rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ESC
+                </button>
+
+                <div
+                  style={{
+                    fontFamily: 'Bebas Neue',
+                    fontSize: '2.8rem',
+                    color: '#FFFFFF',
+                    letterSpacing: '0.06em',
+                    marginBottom: '0.5rem',
+                  }}
+                >
+                  {zoomedGraph}
+                </div>
+                <div
+                  style={{
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: '0.75rem',
+                    color: 'rgba(255,255,255,0.3)',
+                    marginBottom: '1.5rem',
+                  }}
+                >
+                  {zoomedData?.description ?? 'Expanded analytics chart view.'}
+                </div>
+
+                {zoomedData?.type === 'precision' ? (
+                  <PrecisionChart
+                    eyebrow={zoomedData.eyebrow}
+                    title={zoomedData.title}
+                    description={zoomedData.description}
+                    color={zoomedData.color}
+                    points={zoomedData.points}
+                    valueFormatter={zoomedData.valueFormatter}
+                    chartHeight={420}
+                  />
+                ) : (
+                  <div style={{ width: '100%' }}>
+                    <VisibilityBarChart products={zoomedData?.products ?? []} />
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '1rem',
+                    marginTop: '1.5rem',
+                  }}
+                >
+                  {[
+                    { label: 'MIN', value: summaryMin },
+                    { label: 'MAX', value: summaryMax },
+                    { label: 'AVERAGE', value: summaryAvg },
+                  ].map((chip) => (
+                    <div
+                      key={chip.label}
+                      style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.07)',
+                        borderRadius: '12px',
+                        padding: '0.75rem 1.25rem',
+                        flex: 1,
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontFamily: 'JetBrains Mono',
+                          fontSize: '0.6rem',
+                          color: 'rgba(255,255,255,0.3)',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.2em',
+                        }}
+                      >
+                        {chip.label}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: '0.35rem',
+                          fontFamily: 'JetBrains Mono',
+                          fontSize: '1rem',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        {chip.value.toFixed(2)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: '1.5rem',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: '0.6rem',
+                    color: 'rgba(255,255,255,0.15)',
+                    letterSpacing: '0.2em',
+                  }}
+                >
+                  CLICK ANYWHERE TO CLOSE
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 };

@@ -28,6 +28,13 @@ export const useHashRoute = () => {
   const [route, setRoute] = useState<MarketRoute>(() => getRouteFromHash());
 
   useEffect(() => {
+    if (!window.location.hash || window.location.hash === '#') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/`);
+      setRoute('sun');
+    }
+  }, []);
+
+  useEffect(() => {
     const handleHashChange = () => setRoute(getRouteFromHash());
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);

@@ -411,10 +411,24 @@ export const Dashboard = ({
   const [showSimulationProgress, setShowSimulationProgress] = useState(false);
   const [showBackgroundToast, setShowBackgroundToast] = useState(false);
   const [simulationSuccessMessage, setSimulationSuccessMessage] = useState<string | null>(null);
+  const [deviceMode, setDeviceMode] = useState<'low' | 'balanced' | 'high'>(() => {
+    const savedMode = localStorage.getItem('solarDeviceMode');
+    if (savedMode === 'low' || savedMode === 'balanced' || savedMode === 'high') {
+      return savedMode;
+    }
+    return 'balanced';
+  });
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [activeView]);
+
+  useEffect(() => {
+    const savedMode = localStorage.getItem('solarDeviceMode');
+    if (savedMode === 'low' || savedMode === 'balanced' || savedMode === 'high') {
+      setDeviceMode(savedMode);
+    }
+  }, []);
 
   const persistSimulationResult = (nextResult: SimulationResult) => {
     try {
@@ -574,6 +588,11 @@ export const Dashboard = ({
 
   const activeMode = (result?.config.mode ?? config.mode ?? 'brutal') as SimulationConfig['mode'];
   const modeAnalysis = result?.mode_analysis;
+  const agentCount = Number(config.agent_count ?? 0);
+  const numDays = Number(config.days ?? 0);
+  const showWarning =
+    (deviceMode === 'low' && (agentCount > 100 || numDays > 17)) ||
+    (deviceMode === 'balanced' && (agentCount > 200 || numDays > 29));
 
   if (!user && !guestMode) {
     return null;
@@ -805,6 +824,54 @@ export const Dashboard = ({
                       style={{ overflow: 'hidden' }}
                     >
                       <div className="p-4">
+                        <AnimatePresence>
+                          {showWarning ? (
+                            <motion.div
+                              initial={{ opacity: 0, y: -8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -8 }}
+                              style={{
+                                background: 'rgba(255,180,0,0.08)',
+                                border: '1px solid rgba(255,180,0,0.25)',
+                                borderRadius: '12px',
+                                padding: '0.85rem 1.25rem',
+                                marginBottom: '1rem',
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: '0.75rem',
+                              }}
+                            >
+                              <span style={{ fontSize: '1rem' }}>⚠️</span>
+                              <div>
+                                <div
+                                  style={{
+                                    fontFamily: 'JetBrains Mono',
+                                    fontSize: '0.68rem',
+                                    color: 'rgba(255,200,0,0.9)',
+                                    letterSpacing: '0.15em',
+                                    textTransform: 'uppercase',
+                                    marginBottom: '0.25rem',
+                                  }}
+                                >
+                                  DEVICE OPTIMIZATION WARNING
+                                </div>
+                                <div
+                                  style={{
+                                    fontFamily: 'JetBrains Mono',
+                                    fontSize: '0.65rem',
+                                    color: 'rgba(255,255,255,0.45)',
+                                    lineHeight: 1.6,
+                                  }}
+                                >
+                                  {deviceMode === 'low' &&
+                                    'Current settings exceed Low mode limits (100 agents / 17 days). This may cause performance issues on your device.'}
+                                  {deviceMode === 'balanced' &&
+                                    'Current settings exceed Balanced mode limits (200 agents / 29 days). Consider switching to High mode in Solar settings.'}
+                                </div>
+                              </div>
+                            </motion.div>
+                          ) : null}
+                        </AnimatePresence>
                         <SimulationPanel
                           config={config}
                           running={running}

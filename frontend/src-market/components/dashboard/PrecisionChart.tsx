@@ -13,6 +13,7 @@ type PrecisionChartProps = {
   color: string;
   points: PrecisionPoint[];
   valueFormatter: (value: number) => string;
+  chartHeight?: number;
 };
 
 const buildAreaPath = (coordinates: Array<{ x: number; y: number }>, height: number, padding: number) => {
@@ -38,6 +39,7 @@ export const PrecisionChart = ({
   color,
   points,
   valueFormatter,
+  chartHeight = 352,
 }: PrecisionChartProps) => {
   const [tooltip, setTooltip] = useState<{
     x: number;
@@ -120,7 +122,8 @@ export const PrecisionChart = ({
         <div className="relative">
           <svg
             viewBox={`0 0 ${width} ${height}`}
-            className="h-[22rem] w-full"
+            className="w-full"
+            style={{ height: `${chartHeight}px` }}
             onMouseMove={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const mouseX = e.clientX - rect.left;

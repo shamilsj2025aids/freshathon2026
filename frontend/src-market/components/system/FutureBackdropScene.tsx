@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Float, useTexture } from '@react-three/drei';
-import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { Component, Suspense, useEffect, useMemo, useRef, type ErrorInfo, type MutableRefObject, type ReactNode } from 'react';
 import * as THREE from 'three';
 import type { FutureShellMode } from './FutureShell';
 
@@ -819,11 +819,49 @@ const FutureSceneContents = ({ mode }: { mode: FutureShellMode }) => {
   );
 };
 
+type SceneErrorBoundaryState = {
+  hasError: boolean;
+};
+
+class SceneErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, SceneErrorBoundaryState> {
+  state: SceneErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): SceneErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('WebGL error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+const WebGLFallback = () => (
+  <div
+    style={{
+      position: 'absolute',
+      inset: 0,
+      background:
+        'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.1) 0, transparent 35%), radial-gradient(circle at 80% 10%, rgba(130,160,255,0.12) 0, transparent 38%), linear-gradient(180deg, #030309 0%, #070714 100%)',
+    }}
+  />
+);
+
 export const FutureBackdropScene = ({ mode }: FutureBackdropSceneProps) => (
   <FutureBackdropSceneView mode={mode} />
 );
 
 const FutureBackdropSceneView = ({ mode }: FutureBackdropSceneProps) => {
+  const canvasErrorProps: any = {
+    onError: (e: unknown) => console.error('WebGL error:', e),
+  };
+
   useEffect(() => {
     const planetWindow = window as Window & {
       __setPlanetMode?: (nextMode: PlanetCameraMode) => void;
@@ -847,16 +885,23 @@ const FutureBackdropSceneView = ({ mode }: FutureBackdropSceneProps) => {
 
   return (
     <div className="future-shell__canvas" aria-hidden="true">
-      <Canvas
-        dpr={[1, 1.5]}
-        gl={{ alpha: true, antialias: true }}
-        camera={{ position: stageConfig[mode].position, fov: 42, near: 0.1, far: 100 }}
-        style={{ background: '#000000' }}
-      >
-        <Suspense fallback={null}>
-          <FutureSceneContents mode={mode} />
-        </Suspense>
-      </Canvas>
+      <SceneErrorBoundary fallback={<WebGLFallback />}>
+        <Canvas
+          {...canvasErrorProps}
+          dpr={[1, 1.5]}
+          gl={{
+            powerPreference: 'high-performance',
+            antialias: true,
+            preserveDrawingBuffer: false,
+          }}
+          camera={{ position: stageConfig[mode].position, fov: 42, near: 0.1, far: 100 }}
+          style={{ background: '#000000' }}
+        >
+          <Suspense fallback={null}>
+            <FutureSceneContents mode={mode} />
+          </Suspense>
+        </Canvas>
+      </SceneErrorBoundary>
     </div>
   );
 };
