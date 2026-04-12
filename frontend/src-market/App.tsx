@@ -25,6 +25,7 @@ export default function App() {
   const { user, loading, signInWithProvider, signInWithMagicLink } = useAuth();
   const { route, navigate } = useHashRoute();
   const isAuthPage = route === 'auth';
+  const [currentHash, setCurrentHash] = useState(window.location.hash);
   const [introComplete, setIntroComplete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -49,6 +50,21 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [route]);
+
+  useEffect(() => {
+    const handler = () => setCurrentHash(window.location.hash);
+    window.addEventListener('hashchange', handler);
+    return () => window.removeEventListener('hashchange', handler);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.overflow = isAuthPage ? 'hidden' : '';
+    document.body.style.overflow = isAuthPage ? 'hidden' : '';
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    };
+  }, [isAuthPage]);
 
   useEffect(() => {
     if (!user) {
@@ -166,7 +182,7 @@ export default function App() {
 
   return (
     <>
-      {user && <PlanetNav />}
+      {user && currentHash !== '#/auth' && <PlanetNav />}
       <FutureShell mode={shellMode} disableTopPadding={isAuthPage}>
         {loading ? (
           null

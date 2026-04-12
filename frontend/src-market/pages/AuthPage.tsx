@@ -32,9 +32,13 @@ export const AuthPage = ({
   return (
     <div
       style={{
-        position: 'relative',
-        minHeight: '100vh',
-        width: '100%',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        margin: 0,
+        padding: 0,
         overflow: 'hidden',
       }}
     >
@@ -45,10 +49,14 @@ export const AuthPage = ({
         playsInline
         style={{
           position: 'absolute',
-          inset: 0,
+          top: 0,
+          left: 0,
           width: '100%',
           height: '100%',
           objectFit: 'cover',
+          objectPosition: 'center center',
+          margin: 0,
+          padding: 0,
           zIndex: 0,
         }}
       >
@@ -73,10 +81,7 @@ export const AuthPage = ({
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          paddingTop: '18vh',
-          paddingBottom: '8vh',
-          paddingLeft: '1.5rem',
-          paddingRight: '1.5rem',
+          padding: 0,
           overflowY: 'auto',
         }}
       >
@@ -89,23 +94,24 @@ export const AuthPage = ({
             alignItems: 'stretch',
             gap: '0.65rem',
             margin: '0 auto',
+            padding: '0 1.5rem',
           }}
         >
-          <h1
+          <div
             style={{
-              fontFamily: 'Bebas Neue, sans-serif',
-              fontSize: 'clamp(5rem, 14vw, 10rem)',
-              color: '#FFFFFF',
-              letterSpacing: '0.08em',
+              fontFamily: 'WoodBlock, sans-serif',
+              fontSize: 'clamp(5rem, 15vw, 9rem)',
+              color: '#FFE500',
+              letterSpacing: '0.05em',
+              textTransform: 'uppercase',
               lineHeight: 1,
-              whiteSpace: 'nowrap',
-              marginBottom: '0.25rem',
+              textShadow: '4px 4px 0px rgba(0,0,0,0.8), 0 0 60px rgba(255,229,0,0.2)',
+              marginBottom: '0.5rem',
               textAlign: 'center',
-              textShadow: '0 4px 40px rgba(0,0,0,0.5)',
             }}
           >
-            COCKPIT
-          </h1>
+            SOLAR
+          </div>
 
           <p
             style={{
@@ -128,36 +134,6 @@ export const AuthPage = ({
               margin: '1.5rem auto 3rem auto',
             }}
           />
-
-          <button
-            type="button"
-            onClick={() => void onProviderLogin('google')}
-            disabled={busy}
-            style={{
-              background: 'rgba(0,0,0,0.82)',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '12px',
-              color: '#FFFFFF',
-              fontFamily: 'Bebas Neue, sans-serif',
-              fontSize: '1rem',
-              letterSpacing: '0.14em',
-              padding: '1.1rem 1.5rem',
-              width: '100%',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-            }}
-            onMouseOver={(event) => {
-              event.currentTarget.style.background = 'rgba(0,0,0,0.65)';
-              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)';
-            }}
-            onMouseOut={(event) => {
-              event.currentTarget.style.background = 'rgba(0,0,0,0.82)';
-              event.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
-            }}
-          >
-            Continue with Google
-          </button>
 
           <button
             type="button"
